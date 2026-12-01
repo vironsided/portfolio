@@ -22,45 +22,69 @@ if (webgl()) {
 }
 if (!world) { root.classList.add('no-webgl'); done(); }
 
-// ── the work as screens in the scene ─────────────────────────────────────
-function titleCard(lines, accent) {
+// ── the work, on displays floating in orbit ──────────────────────────────
+function titleCard(lines) {
   const c = document.createElement('canvas'); c.width = 1600; c.height = 1000;
   const g = c.getContext('2d');
-  g.fillStyle = '#0a1d21'; g.fillRect(0, 0, 1600, 1000);
-  g.strokeStyle = 'rgba(232,240,239,0.08)'; g.lineWidth = 2;
-  for (let x = 100; x < 1600; x += 100) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1000); g.stroke(); }
-  for (let y = 100; y < 1000; y += 100) { g.beginPath(); g.moveTo(0, y); g.lineTo(1600, y); g.stroke(); }
-  g.fillStyle = accent; g.font = '500 34px "Geist Mono", monospace'; g.fillText(lines[0].toUpperCase(), 100, 170);
-  g.fillStyle = '#e8f0ef'; g.font = '500 150px Geist, sans-serif'; g.fillText(lines[1], 92, 520);
-  g.fillStyle = 'rgba(232,240,239,0.55)'; g.font = '400 40px "Geist Mono", monospace';
+  const bg = g.createLinearGradient(0, 0, 1600, 1000); bg.addColorStop(0, '#0b0e13'); bg.addColorStop(1, '#030405');
+  g.fillStyle = bg; g.fillRect(0, 0, 1600, 1000);
+  g.fillStyle = '#ffb547'; g.font = '500 34px "Geist Mono", monospace'; g.fillText(lines[0].toUpperCase(), 100, 170);
+  g.fillStyle = '#f2f4f5'; g.font = '500 150px Geist, sans-serif'; g.fillText(lines[1], 92, 520);
+  g.fillStyle = 'rgba(242,244,245,0.55)'; g.font = '400 40px "Geist Mono", monospace';
   lines.slice(2).forEach((l, i) => g.fillText(l.toUpperCase(), 100, 680 + i * 64));
   return c;
 }
 
 const stops = () => {
   const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
-  const out = {};
-  for (const el of $$('[data-panel]')) {
+  return $$('[data-cam]').map(el => {
     const top = el.getBoundingClientRect().top + scrollY;
-    out[el.dataset.panel] = { p: Math.min(1, Math.max(0, (top + el.offsetHeight / 2 - innerHeight / 2) / max)), side: +el.dataset.side };
-  }
-  return out;
+    const p = el.id === 'top' ? 0 : el.id === 'contact' ? 1 : (top + el.offsetHeight / 2 - innerHeight / 2) / max;
+    return { key: el.dataset.cam, p: Math.min(1, Math.max(0, p)) };
+  });
 };
 
 if (world) {
+  world.setStops(stops());
   world.addPanel('royalpark', 'img/royalpark-payments.jpg');
   world.addPanel('toystory', 'img/toystory-flow.mp4', { video: true, aspect: 16 / 9 });
   world.addPanel('elk', 'img/elk.jpg', { aspect: 1280 / 900 });
   world.addPanel('mirprogramm', 'img/mirprogramm.jpg', { aspect: 1280 / 900 });
   document.fonts.ready.then(() => {
-    world.addPanel('evist', titleCard(['Azerishiq · 2024–25', 'EVIST reports', 'Oracle · PL/SQL', 'Reports module, built from scratch'], '#ff8a3d'));
-    world.addPanel('gastro', titleCard(['Flutter · 2024', 'GastroVoyage', 'Dishes of the world in Baku', 'Flutter · FastAPI · PostGIS'], '#ff8a3d'));
-    world.placePanels(stops());
+    world.addPanel('evist', titleCard(['Azerishiq · 2024–25', 'EVIST reports', 'Oracle · PL/SQL', 'Reports module, built from scratch']));
+    world.addPanel('gastro', titleCard(['Flutter · 2024', 'GastroVoyage', 'Dishes of the world on a map', 'Flutter · FastAPI · PostGIS']));
+    world.setStops(stops());
   });
-  world.placePanels(stops());
   let t;
-  addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { world.placePanels(stops()); onScroll(); }, 200); });
+  addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { world.setStops(stops()); onScroll(); }, 200); });
 }
+
+// ── jetpack sound, off until asked for ───────────────────────────────────
+const soundBtn = $('[data-sound]');
+let audio = null, soundOn = false;
+function hiss(strength) {
+  if (!soundOn || !audio) return;
+  const dur = 0.35 + 0.3 * Math.min(1, strength);
+  const buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * dur), audio.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const src = audio.createBufferSource(); src.buffer = buf;
+  const bp = audio.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600 + Math.random() * 900; bp.Q.value = 0.6;
+  const hp = audio.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+  const g = audio.createGain(), now = audio.currentTime;
+  g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.16 * Math.min(1.2, 0.5 + strength), now + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  src.connect(bp).connect(hp).connect(g).connect(audio.destination); src.start(now); src.stop(now + dur);
+}
+soundBtn.addEventListener('click', () => {
+  soundOn = !soundOn;
+  if (soundOn && !audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+  if (audio && audio.state === 'suspended') audio.resume();
+  soundBtn.setAttribute('aria-pressed', String(soundOn));
+  soundBtn.textContent = soundOn ? '[ Sound on ]' : '[ Sound off ]';
+  if (soundOn) hiss(0.6);
+});
+if (world) world.onThrust(hiss);
 
 // ── scroll drives the camera ─────────────────────────────────────────────
 function onScroll() {
@@ -70,6 +94,14 @@ function onScroll() {
 }
 addEventListener('scroll', onScroll, { passive: true });
 onScroll();
+// ?at=<section id> opens the page parked at that section (used for previews)
+const at = new URLSearchParams(location.search).get('at');
+if (at && document.getElementById(at)) addEventListener('load', () => setTimeout(() => {
+  const el = document.getElementById(at);
+  scrollTo(0, el.getBoundingClientRect().top + scrollY + el.offsetHeight / 2 - innerHeight / 2);
+  if (world) { world.setStops(stops()); world.jump(scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)); }
+  document.querySelectorAll('.rise').forEach(e => e.classList.add('in'));
+}, 300));
 
 // ── HUD: section, Baku time, frame rate ──────────────────────────────────
 const hudSec = $('[data-hud-sec]');
@@ -79,7 +111,7 @@ const io = new IntersectionObserver(entries => {
   for (const e of entries) {
     if (!e.isIntersecting) continue;
     const i = secs.indexOf(e.target);
-    hudSec.innerHTML = i === 0 ? '<b>[Scroll]</b> to fly to the towers' : `<b>[${String(i).padStart(2, '0')}]</b> ${e.target.dataset.sec}`;
+    hudSec.innerHTML = i === 0 ? '<b>[Scroll]</b> to fire the jetpack' : `<b>[${String(i).padStart(2, '0')}]</b> ${e.target.dataset.sec}`;
     const id = e.target.id || (e.target.closest('[id]') || {}).id;
     navLinks.forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + id));
   }
@@ -87,9 +119,16 @@ const io = new IntersectionObserver(entries => {
 secs.forEach(s => io.observe(s));
 
 const clock = $('[data-clock]'), fpsEl = $('[data-fps]');
-const fmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Baku' });
+const fmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'UTC' });
+const targetEl = $('[data-target]');
 function tick() { clock.textContent = fmt.format(new Date()); if (world) fpsEl.textContent = Math.round(world.fps); }
 tick(); setInterval(tick, 1000);
+// distance to the nearest display, as the suit's HUD would show it
+if (world) setInterval(() => {
+  let best = null;
+  for (const k of Object.keys(NAMES)) { const d = world.distanceTo(k); if (d != null && (!best || d < best.d)) best = { k, d }; }
+  targetEl.textContent = best && best.d < 60 ? ` · TARGET ${NAMES[best.k].toUpperCase()} ${best.d.toFixed(1)} M` : '';
+}, 200);
 
 // ── text rises as it arrives ─────────────────────────────────────────────
 if (!reduce) {

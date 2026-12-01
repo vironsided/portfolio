@@ -8,12 +8,13 @@
   <meta property="og:title" content="Vusal Teymurov · Full-stack developer, Baku">
   <meta property="og:description" content="I ship whole products, from the database to the phone.">
   <meta property="og:image" content="img/og.jpg">
-  <meta name="theme-color" content="#0b2226">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b2226'/%3E%3Ctext x='4' y='23' font-family='Arial' font-size='18' fill='%23e8f0ef'%3Evt.%3C/text%3E%3C/svg%3E">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000000'/%3E%3Ctext x='4' y='23' font-family='Arial' font-size='18' fill='%23e8f0ef'%3Evt.%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="style.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script>
   <script type="module" src="main.js"></script>
 </head>
 <body>
@@ -22,7 +23,7 @@
 
   <div class="loader" aria-hidden="true">
     <span class="mono">[Please wait]</span>
-    <span class="loader-r"><i class="spin"></i>Lighting the Flame Towers <span class="mono" data-pct>0%</span></span>
+    <span class="loader-r"><i class="spin"></i>Preparing the spacewalk <span class="mono" data-pct>0%</span></span>
   </div>
 
   <header class="hud-top">
@@ -30,34 +31,35 @@
     <nav class="hud-nav" aria-label="Sections">
       <a href="#work">(Work)</a><a href="#hire">(CV)</a><a href="#experience">(Experience)</a><a href="#about">(About)</a>
     </nav>
+    <button type="button" class="hud-sound mono" data-sound aria-pressed="false">[ Sound off ]</button>
     <a class="hud-cta mono" href="#contact"><span class="dots" aria-hidden="true">•••</span>Click to contact</a>
   </header>
 
   <div class="hud-bottom mono">
-    <span class="hud-sec" data-hud-sec><b>[Scroll]</b> to fly to the towers</span>
-    <span class="hud-meta" aria-hidden="true">Baku · 40.36°N 49.84°E · <span data-clock>--:--</span> GMT+4<span class="fps"> · [ <span data-fps>60</span> FPS ]</span></span>
+    <span class="hud-sec" data-hud-sec><b>[Scroll]</b> to fire the jetpack</span>
+    <span class="hud-meta" aria-hidden="true">ALT 408 KM · 7.66 KM/S<span data-target></span> · UTC <span data-clock>--:--</span><span class="fps"> · [ <span data-fps>60</span> FPS ]</span></span>
   </div>
 
   <main>
-    <section class="s-hero" id="top" data-sec="Baku, from the sea">
+    <section class="s-hero" id="top" data-cam="top" data-sec="Low Earth orbit">
       <h1 class="hero-line">
-        <span class="w">Vusal Teymurov</span> <span class="d">— full-stack developer in</span> <span class="w">Baku.</span>
+        <span class="w">Vusal Teymurov</span> <span class="d">—</span> <span class="w">full-stack developer.</span>
         <span class="d">I ship</span> <span class="w">whole products,</span> <span class="d">from the</span> <span class="w">database</span> <span class="d">to the</span> <span class="w">phone.</span>
       </h1>
       <p class="hero-stack mono">FastAPI / Next.js / React / Flutter / PostgreSQL / Oracle PL/SQL</p>
-      <p class="hero-open mono"><i class="live" aria-hidden="true"></i>Open to junior and middle roles · Baku, Poland or remote</p>
+      <p class="hero-open mono"><i class="live" aria-hidden="true"></i>Open to junior and middle roles · based in Baku · Poland or remote</p>
     </section>
 
-    <section class="s-say" data-sec="Since 2020">
+    <section class="s-say" id="since" data-cam="say1" data-sec="Since 2020">
       <p class="say"><span class="mono n">[1]</span> Since 2020: PL/SQL at a bank, reports for the national power grid, and now the CRM a whole villa community runs on.</p>
     </section>
 
-    <section class="s-work" id="work" data-sec="Selected work">
+    <section class="s-work" id="work" data-cam="work" data-sec="Selected work">
       <h2 class="work-h">Selected work <span class="d">& projects</span></h2>
       <p class="mono work-sub">Six projects · 2024–2026 · all of them live or in real use<br><span class="d">[ Keep scrolling ]</span></p>
     </section>
 
-    <article class="proj" id="royalpark" data-panel="royalpark" data-side="1" data-sec="01 / Royal Park CRM">
+    <article class="proj" id="royalpark" data-panel="royalpark" data-cam="royalpark" data-side="1" data-sec="01 / Royal Park CRM">
       <div class="proj-text">
         <p class="mono idx">[01 / 06] · 2025–26 · SS Smart</p>
         <h3>Royal Park CRM</h3>
@@ -68,7 +70,7 @@
       </div>
     </article>
 
-    <article class="proj" id="toystory" data-panel="toystory" data-side="-1" data-sec="02 / ToyStory">
+    <article class="proj" id="toystory" data-panel="toystory" data-cam="toystory" data-side="-1" data-sec="02 / ToyStory">
       <div class="proj-text">
         <p class="mono idx">[02 / 06] · 2026 · My product</p>
         <h3>ToyStory</h3>
@@ -79,7 +81,7 @@
       </div>
     </article>
 
-    <article class="proj" id="elk" data-panel="elk" data-side="1" data-sec="03 / Elk Novations">
+    <article class="proj" id="elk" data-panel="elk" data-cam="elk" data-side="1" data-sec="03 / Elk Novations">
       <div class="proj-text">
         <p class="mono idx">[03 / 06] · 2026 · Client in the US</p>
         <h3>Elk Novations</h3>
@@ -90,7 +92,7 @@
       </div>
     </article>
 
-    <article class="proj" id="evist" data-panel="evist" data-side="-1" data-sec="04 / EVIST reports">
+    <article class="proj" id="evist" data-panel="evist" data-cam="evist" data-side="-1" data-sec="04 / EVIST reports">
       <div class="proj-text">
         <p class="mono idx">[04 / 06] · 2024–25 · Azerishiq</p>
         <h3>EVIST reports</h3>
@@ -100,7 +102,7 @@
       </div>
     </article>
 
-    <article class="proj" id="mirprogramm" data-panel="mirprogramm" data-side="1" data-sec="05 / Mir Programm">
+    <article class="proj" id="mirprogramm" data-panel="mirprogramm" data-cam="mirprogramm" data-side="1" data-sec="05 / Mir Programm">
       <div class="proj-text">
         <p class="mono idx">[05 / 06] · 2026 · Co-founder</p>
         <h3>Mir Programm</h3>
@@ -111,7 +113,7 @@
       </div>
     </article>
 
-    <article class="proj" id="gastro" data-panel="gastro" data-side="-1" data-sec="06 / GastroVoyage">
+    <article class="proj" id="gastro" data-panel="gastro" data-cam="gastro" data-side="-1" data-sec="06 / GastroVoyage">
       <div class="proj-text">
         <p class="mono idx">[06 / 06] · 2024 · Flutter</p>
         <h3>GastroVoyage</h3>
@@ -122,7 +124,7 @@
       </div>
     </article>
 
-    <section class="s-hire" id="hire" data-sec="Your CV">
+    <section class="s-hire" id="hire" data-cam="hire" data-sec="Your CV">
       <form class="hire" aria-labelledby="hire-h">
         <h2 id="hire-h">What are you hiring for?</h2>
         <fieldset class="roles">
@@ -139,17 +141,17 @@
       </form>
     </section>
 
-    <section class="s-say" data-sec="How I ship · 1">
+    <section class="s-say" data-cam="say2" data-sec="How I ship · 1">
       <p class="say"><span class="mono n">[2]</span> The data model and who can do what come first, before a single screen.</p>
     </section>
-    <section class="s-say" data-sec="How I ship · 2">
+    <section class="s-say" id="ship" data-cam="say3" data-sec="How I ship · 2">
       <p class="say"><span class="mono n">[3]</span> Tests next to every endpoint. AI agents write code with me, and I read every line before it ships.</p>
     </section>
-    <section class="s-say" data-sec="How I ship · 3">
+    <section class="s-say" data-cam="say4" data-sec="How I ship · 3">
       <p class="say"><span class="mono n">[4]</span> Docker, migrations, a staging run. Then a week of fixing what real users find.</p>
     </section>
 
-    <section class="s-exp" id="experience" data-sec="Experience">
+    <section class="s-exp" id="experience" data-cam="experience" data-sec="Experience">
       <div class="sheet">
         <h2>Where I worked</h2>
         <h3 class="mono g">Work</h3>
@@ -179,7 +181,7 @@
       </div>
     </section>
 
-    <section class="s-about" id="about" data-sec="About">
+    <section class="s-about" id="about" data-cam="about" data-sec="About">
       <div class="sheet letter">
         <img src="img/vusal.jpg" alt="Vusal Teymurov" width="240" height="240" loading="lazy">
         <h2>About me</h2>
@@ -190,7 +192,7 @@
       </div>
     </section>
 
-    <footer class="s-contact" id="contact" data-sec="Contact">
+    <footer class="s-contact" id="contact" data-cam="contact" data-sec="Contact">
       <p class="mono kicker">Hiring a developer? I reply the same day.</p>
       <h2 class="big">vusal teymurov</h2>
       <div class="foot">
@@ -202,7 +204,7 @@
           <li><a href="https://github.com/vironsided" target="_blank" rel="noopener">GitHub</a></li>
           <li><a data-cv href="cv/vusal-teymurov-cv-fullstack.pdf" download>CV (PDF)</a></li>
         </ul>
-        <p class="mono credits">/// 2026 © Vusal Teymurov. Built from scratch with Three.js: the Flame Towers, the Caspian and the fog are drawn in code.<br>Baku, Azerbaijan · open to relocation to Poland</p>
+        <p class="mono credits">/// 2026 © Vusal Teymurov. Built from scratch with Three.js.<br>Earth: NASA Blue Marble and Black Marble · Stars: NASA/Goddard SVS, Deep Star Maps 2020 · ISS model: NASA 3D Resources<br>Based in Baku · open to relocation to Poland and to remote work</p>
       </div>
     </footer>
   </main>

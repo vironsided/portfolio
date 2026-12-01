@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vusal Teymurov · Full-stack developer, Baku</title>
+<meta name="description" content="Full-stack developer in Baku: Python and FastAPI, React and Next.js, Flutter, PL/SQL. Shipped the Royal Park CRM with card payments and ToyStory, a wedding photo service.">
+<meta property="og:title" content="Vusal Teymurov · Full-stack developer">
+<meta property="og:description" content="Ships whole products, database to phone. Royal Park CRM, ToyStory, Elk Novations.">
+<meta property="og:image" content="img/toystory.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-role="fullstack">
+
+<a class="skip" href="#work">Skip to the work</a>
+
+<div class="split">
+  <!-- The stage: the products he shipped, fixed while the column scrolls -->
+  <figure class="stage" aria-hidden="false">
+    <img class="shot is-on" data-key="toystory" src="img/toystory.jpg" alt="ToyStory home page: guests scan a QR code and their phone becomes the wedding's film camera" width="1280" height="900">
+    <img class="shot" data-key="royalpark-resident" src="img/royalpark-resident.jpg" alt="Royal Park resident app: bill to pay, debt, electricity, water and gas readings" width="1600" height="1000" loading="lazy">
+    <img class="shot" data-key="royalpark-payments" src="img/royalpark-payments.jpg" alt="Royal Park admin panel: payments by apartment, amount and method (demo data)" width="1600" height="1000" loading="lazy">
+    <img class="shot" data-key="royalpark-phone" src="img/royalpark-phone.jpg" alt="Royal Park resident app on a phone: the bill and a button to pay all debt" width="390" height="844" loading="lazy">
+    <video class="shot" data-key="toystory-flow" src="img/toystory-flow.mp4" poster="img/toystory-flow-poster.jpg" muted loop playsinline preload="none" aria-label="ToyStory: a guest scans the QR code on the table and the camera opens in the browser"></video>
+    <img class="shot" data-key="elk" src="img/elk.jpg" alt="Elk Novations home page, a remodeling company in Virginia" width="1280" height="900" loading="lazy">
+    <img class="shot" data-key="mirprogramm" src="img/mirprogramm.jpg" alt="Mir Programm studio site" width="1280" height="900" loading="lazy">
+    <figcaption class="stage-cap" aria-live="polite">ToyStory · toystory.az</figcaption>
+  </figure>
+
+  <main class="col">
+    <header class="top">
+      <nav aria-label="Main">
+        <a href="#work">Work</a>
+        <a href="#process">How I ship</a>
+        <a href="#experience">Experience</a>
+        <a href="#about">About</a>
+        <a class="btn cv-link" href="cv/vusal-teymurov-cv-fullstack.pdf" download>Download CV</a>
+      </nav>
+    </header>
+
+    <section class="hero" aria-labelledby="name">
+      <div class="hero-text">
+        <p class="lead">Full-stack developer in Baku. I ship whole products, database to phone.</p>
+
+        <fieldset class="hire">
+          <legend>What are you hiring for?</legend>
+          <div class="hire-opts">
+            <label><input type="radio" name="role" value="python"><span>Backend</span></label>
+            <label><input type="radio" name="role" value="frontend"><span>Frontend</span></label>
+            <label><input type="radio" name="role" value="fullstack" checked><span>Full-stack</span></label>
+            <label><input type="radio" name="role" value="plsql"><span>Database</span></label>
+            <label><input type="radio" name="role" value="mobile"><span>Mobile</span></label>
+          </div>
+          <p class="hire-proof" aria-live="polite">Royal Park CRM in production: FastAPI, React and Flutter, card payments with Apple Pay and Google Pay.</p>
+          <a class="btn cv-link" href="cv/vusal-teymurov-cv-fullstack.pdf" download>Download the full-stack CV</a>
+        </fieldset>
+      </div>
+      <h1 id="name" class="wordmark">vusal teymurov</h1>
+    </section>
+
+    <section id="work" class="work" aria-labelledby="work-h">
+      <h2 id="work-h">Shipped work</h2>
+      <ol class="ledger">
+        <li class="proj" data-key="royalpark-payments" data-roles="python fullstack plsql mobile frontend">
+          <details open>
+            <summary><span class="p-name">Royal Park CRM</span><span class="p-kind">CRM, payments, resident app</span><span class="p-year">2025–26</span></summary>
+            <div class="p-body">
+              <p>A residential complex in Baku runs on it: utility billing, bills paid online in the app and on the website, maintenance requests, a security gate that opens by licence plate or QR code, sales and admin panels.</p>
+              <p>FastAPI with about 150 REST endpoints over 28 PostgreSQL tables, four access levels, the AzeriCard gateway with Apple Pay and Google Pay, a React web panel, a Flutter app for iOS and Android, 58 pytest tests.</p>
+              <p class="links"><a href="https://app.royalpark.az">app.royalpark.az</a><a href="https://github.com/vironsided/PhytonBackEndRoyalPark">Backend code</a><a href="https://github.com/vironsided/RoyalPark">Web code</a></p>
+            </div>
+          </details>
+        </li>
+        <li class="proj" data-key="toystory-flow" data-roles="fullstack frontend mobile">
+          <details>
+            <summary><span class="p-name">ToyStory</span><span class="p-kind">My product: wedding photos and video</span><span class="p-year">2026</span></summary>
+            <div class="p-body">
+              <p>Guests scan a QR code on their table and shoot photos and video in the browser, with no app to install. The couple gets the whole album the same night. Used at real weddings since November 2026.</p>
+              <p>Next.js and TypeScript, a custom Socket.IO server for the live chat, PostgreSQL with Drizzle, an ffmpeg video worker, an admin panel for tables and QR cards. Over 250 automated tests; load-tested with 350 guests uploading at once.</p>
+              <p class="links"><a href="https://toystory.az">toystory.az</a></p>
+            </div>
+          </details>
+        </li>
+        <li class="proj" data-key="elk" data-roles="frontend fullstack">
+          <details>
+            <summary><span class="p-name">Elk Novations</span><span class="p-kind">Site and CMS for a US client</span><span class="p-year">2026</span></summary>
+            <div class="p-body">
+              <p>A remodeling company in Virginia, DC and Maryland. The owner edits projects, before-and-after photos and services without touching code, and visitors see a map of finished work.</p>
+              <p>React 19, TypeScript, Supabase and Vercel. I cut the mobile load time (LCP) from 10.6 seconds to under 2.</p>
+              <p class="links"><a href="https://www.elknovations.com">elknovations.com</a></p>
+            </div>
+          </details>
+        </li>
+        <li class="proj" data-key="" data-roles="plsql python">
+          <details>
+            <summary><span class="p-name">EVIST reports</span><span class="p-kind">Oracle PL/SQL at Azerishiq</span><span class="p-year">2025</span></summary>
+            <div class="p-body">
+              <p>The reports module of EVIST, the system of Azerbaijan's national electricity distributor, built from scratch. Its analytical reports are used across the company.</p>
+              <p>PL/SQL procedures for dynamic reports and filters on large Oracle databases, and complex queries tuned until they answered fast.</p>
+            </div>
+          </details>
+        </li>
+        <li class="proj" data-key="mirprogramm" data-roles="frontend fullstack">
+          <details>
+            <summary><span class="p-name">Mir Programm</span><span class="p-kind">Web studio I co-founded</span><span class="p-year">2026</span></summary>
+            <div class="p-body">
+              <p>Turnkey websites for small businesses. I built the studio's own site and its client pipeline.</p>
+              <p class="links"><a href="https://xn--80afopdakhibc.xn--p1ai">мирпрограмм.рф</a></p>
+            </div>
+          </details>
+        </li>
+        <li class="proj" data-key="" data-roles="mobile python fullstack">
+          <details>
+            <summary><span class="p-name">GastroVoyage</span><span class="p-kind">Flutter app with a map of Baku dishes</span><span class="p-year">2024</span></summary>
+            <div class="p-body">
+              <p>Find dishes from around the world in Baku on a map, keep a tasting history with photos and take on challenges by cuisine. Flutter on the phone, FastAPI with PostGIS geo-queries behind it.</p>
+              <p class="links"><a href="https://gastro-voyage.vercel.app">Live</a><a href="https://github.com/vironsided/GastroVoyage">Code</a></p>
+            </div>
+          </details>
+        </li>
+      </ol>
+    </section>
+
+    <section id="process" class="process" aria-labelledby="process-h">
+      <div class="process-intro">
+        <h2 id="process-h">How I ship</h2>
+        <p>Tests first, AI agents for speed, and nothing goes out that I have not read and checked myself.</p>
+      </div>
+      <div class="slip" role="table" aria-label="How a feature goes from idea to production">
+        <div class="slip-group" role="rowgroup">
+          <p class="slip-h">Before code</p>
+          <p class="slip-row" role="row"><span role="cell">Model the data and who can do what</span><i></i><span role="cell">Day 1</span></p>
+          <p class="slip-row" role="row"><span role="cell">Agree the API contract</span><i></i><span role="cell">Day 1–2</span></p>
+        </div>
+        <div class="slip-group" role="rowgroup">
+          <p class="slip-h">Building</p>
+          <p class="slip-row" role="row"><span role="cell">Endpoints with tests (pytest, Vitest)</span><i></i><span role="cell">Daily</span></p>
+          <p class="slip-row" role="row"><span role="cell">Web and mobile screens</span><i></i><span role="cell">Daily</span></p>
+          <p class="slip-row" role="row"><span role="cell">Claude Code writes, I review every line</span><i></i><span role="cell">Always</span></p>
+        </div>
+        <div class="slip-group" role="rowgroup">
+          <p class="slip-h">Shipping</p>
+          <p class="slip-row" role="row"><span role="cell">Docker, migrations, a staging run</span><i></i><span role="cell">Launch</span></p>
+          <p class="slip-row" role="row"><span role="cell">Fix what real users find</span><i></i><span role="cell">Week 1</span></p>
+        </div>
+        <p class="slip-total" role="row"><span role="cell">Royal Park is live</span><span role="cell">Since 2025</span></p>
+      </div>
+    </section>
+
+    <section id="experience" class="exp" aria-labelledby="exp-h">
+      <h2 id="exp-h">Where I worked</h2>
+      <div class="exp-group">
+        <p class="exp-g">Work</p>
+        <p class="exp-row" data-roles="fullstack frontend python mobile"><span><b style="--dot:var(--accent)"></b>Freelance · ToyStory, Elk Novations, Mir Programm</span><span>04/2026 – now</span></p>
+        <p class="exp-row" data-roles="fullstack python frontend mobile plsql"><span><b style="--dot:#7fb08a"></b>SS Smart · Software Developer</span><span>07/2025 – 10/2026</span></p>
+        <p class="exp-row" data-roles="plsql python"><span><b style="--dot:#e8a33d"></b>Azerishiq · PL/SQL Developer</span><span>11/2024 – 06/2025</span></p>
+      </div>
+      <div class="exp-group">
+        <p class="exp-g">Internships and early work</p>
+        <p class="exp-row" data-roles="frontend fullstack"><span><b style="--dot:#d9534f"></b>H2B Group IT Consulting · Software Developer intern, Warsaw (remote)</span><span>05/2024 – 09/2024</span></p>
+        <p class="exp-row" data-roles="plsql"><span><b style="--dot:#5b9bd5"></b>Omnitech · Database Developer, IT Technician</span><span>07/2021 – 12/2021</span></p>
+        <p class="exp-row" data-roles="plsql"><span><b style="--dot:#2e8b57"></b>Ziraat Bank Azerbaijan · PL/SQL intern</span><span>06/2020 – 01/2021</span></p>
+      </div>
+      <div class="exp-group">
+        <p class="exp-g">Education</p>
+        <p class="exp-row"><span><b style="--dot:#c8102e"></b>Vistula University, Warsaw · MSc Computer Engineering, full-time</span><span>2022 – 2024</span></p>
+        <p class="exp-row"><span><b style="--dot:#00a3e0"></b>Academy of Public Administration, Baku · BSc Computer Science</span><span>2018 – 2022</span></p>
+      </div>
+      <div class="exp-group">
+        <p class="exp-g">Languages</p>
+        <p class="exp-row"><span><b style="--dot:#00b5e2"></b>Azerbaijani</span><span>Native</span></p>
+        <p class="exp-row"><span><b style="--dot:#f4d96c"></b>Russian · Turkish</span><span>Fluent</span></p>
+        <p class="exp-row"><span><b style="--dot:#f4d96c"></b>English</span><span>Professional</span></p>
+        <p class="exp-row"><span><b style="--dot:#dc143c"></b>Polish</span><span>Basic</span></p>
+      </div>
+    </section>
+
+    <section id="about" class="about" aria-labelledby="about-h">
+      <h2 id="about-h">About me</h2>
+      <img class="portrait" src="img/vusal.jpg" alt="Vusal Teymurov" width="120" height="120" loading="lazy">
+      <p>I like the moment something I built gets used by people who never think about how it works: a resident paying a utility bill from the sofa, a wedding guest filming the first dance from a QR code on the table.</p>
+      <p>Most of my work is end to end. At SS Smart I took the Royal Park CRM from an empty repository to production: the data model, the API, the payments, the web panel and the phone app.</p>
+      <p>I studied in Warsaw and worked with an international team there, so English-speaking teams feel like home. <mark>I can relocate to Poland without a work permit.</mark></p>
+      <p>I write code with AI agents every day and I am strict about checking it: tests first, review always.</p>
+      <p>I am looking for a junior or middle role where I can ship things that matter, in Baku or in Poland.</p>
+      <p class="sign">Vusal Teymurov</p>
+      <p class="sign-role">Full-stack developer, Baku</p>
+    </section>
+
+    <section id="contact" class="contact" aria-labelledby="contact-h">
+      <h2 id="contact-h">Hiring a developer?</h2>
+      <p class="contact-sub">Leave your email and I will reply the same day.</p>
+      <form class="field" action="mailto:vusal.teymurov520@gmail.com" method="post" enctype="text/plain">
+        <label class="sr" for="their-email">Your email</label>
+        <input id="their-email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required>
+        <button type="submit" aria-label="Write to Vusal">→</button>
+      </form>
+      <p class="field-note">Opens your mail app with a short message ready to send.</p>
+      <dl class="contact-rows">
+        <div><dt>Email</dt><dd><a href="mailto:vusal.teymurov520@gmail.com">vusal.teymurov520@gmail.com</a></dd></div>
+        <div><dt>Phone</dt><dd><a href="tel:+994513857846">Call</a> · <a href="https://wa.me/994513857846">WhatsApp</a></dd></div>
+        <div><dt>Location</dt><dd>Baku, Azerbaijan · open to relocation to Poland</dd></div>
+      </dl>
+    </section>
+  </main>
+</div>
+
+<footer class="foot">
+  <img class="foot-img" src="img/baku-flame-towers.jpg" alt="The Flame Towers of Baku seen from the boulevard at dusk" width="1920" height="1280" loading="lazy">
+  <div class="foot-top">
+    <p><a href="https://github.com/vironsided">GitHub</a><a href="https://www.linkedin.com/in/vusal-teymurov/">LinkedIn</a><a class="cv-link" href="cv/vusal-teymurov-cv-fullstack.pdf" download>CV</a></p>
+    <p><a href="mailto:vusal.teymurov520@gmail.com">vusal.teymurov520@gmail.com</a></p>
+  </div>
+  <p class="foot-mark" aria-hidden="true">vusal teymurov</p>
+  <p class="credits">© 2026 Vusal Teymurov. Picture: <a href="https://commons.wikimedia.org/w/index.php?curid=36404773">“Flame towers from Baku boulevard”</a> by Xoncha, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, via Wikimedia Commons.</p>
+</footer>
+
+<script src="main.js" defer></script>
+</body>
+</html>

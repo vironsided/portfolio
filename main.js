@@ -1,4 +1,5 @@
 import { createScene } from './scene.js';
+import { createAudio } from './audio.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -48,6 +49,7 @@ if (world) {
   world.setStops(stops());
   world.addPanel('royalpark', 'img/royalpark-payments.jpg');
   world.addPanel('toystory', 'img/toystory-flow.mp4', { video: true, aspect: 16 / 9 });
+  world.addPanel('emblema', 'img/emblema.jpg');
   world.addPanel('elk', 'img/elk.jpg', { aspect: 1280 / 900 });
   world.addPanel('mirprogramm', 'img/mirprogramm.jpg', { aspect: 1280 / 900 });
   document.fonts.ready.then(() => {
@@ -59,32 +61,20 @@ if (world) {
   addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { world.setStops(stops()); onScroll(); }, 200); });
 }
 
-// ── jetpack sound, off until asked for ───────────────────────────────────
+// ── sound: breathing, life support, the jetpack, radio beeps and quiet music — off until asked for ──
 const soundBtn = $('[data-sound]');
-let audio = null, soundOn = false;
-function hiss(strength) {
-  if (!soundOn || !audio) return;
-  const dur = 0.35 + 0.3 * Math.min(1, strength);
-  const buf = audio.createBuffer(1, Math.ceil(audio.sampleRate * dur), audio.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  const src = audio.createBufferSource(); src.buffer = buf;
-  const bp = audio.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600 + Math.random() * 900; bp.Q.value = 0.6;
-  const hp = audio.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
-  const g = audio.createGain(), now = audio.currentTime;
-  g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(0.16 * Math.min(1.2, 0.5 + strength), now + 0.02);
-  g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-  src.connect(bp).connect(hp).connect(g).connect(audio.destination); src.start(now); src.stop(now + dur);
-}
-soundBtn.addEventListener('click', () => {
-  soundOn = !soundOn;
-  if (soundOn && !audio) audio = new (window.AudioContext || window.webkitAudioContext)();
-  if (audio && audio.state === 'suspended') audio.resume();
-  soundBtn.setAttribute('aria-pressed', String(soundOn));
-  soundBtn.textContent = soundOn ? '[ Sound on ]' : '[ Sound off ]';
-  if (soundOn) hiss(0.6);
+let audio = null;
+soundBtn.addEventListener('click', async () => {
+  if (!audio) audio = createAudio();
+  if (audio.on) audio.stop(); else await audio.start();
+  soundBtn.setAttribute('aria-pressed', String(audio.on));
+  soundBtn.textContent = audio.on ? '[ Sound on ]' : '[ Sound off ]';
+  if (audio.on) audio.thrust(0.5);
 });
-if (world) world.onThrust(hiss);
+if (world) world.onThrust(s => audio && audio.thrust(s));
+// a radio beep when you reach a project
+const arrivals = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && audio) audio.arrive(); }), { rootMargin: '-40% 0px -40% 0px' });
+$$('.proj').forEach(el => arrivals.observe(el));
 
 // ── scroll drives the camera ─────────────────────────────────────────────
 function onScroll() {
@@ -158,10 +148,10 @@ const ROLES = {
     proof: 'Royal Park CRM in production: FastAPI, React and Flutter, card payments with Apple Pay and Google Pay.' },
   plsql: { label: 'database', match: ['evist', 'royalpark'],
     proof: 'Oracle PL/SQL reports for the national electricity distributor, a bank internship, PostgreSQL schemas behind a live CRM.' },
-  mobile: { label: 'mobile', match: ['royalpark', 'gastro'],
+  mobile: { label: 'mobile', match: ['emblema', 'royalpark'],
     proof: 'Flutter app for iOS and Android: bills, payments with Apple Pay and Google Pay, push notifications. MSc thesis on Android storage.' },
 };
-const NAMES = { royalpark: 'Royal Park CRM', toystory: 'ToyStory', elk: 'Elk Novations', evist: 'EVIST reports', mirprogramm: 'Mir Programm', gastro: 'GastroVoyage' };
+const NAMES = { royalpark: 'Royal Park CRM', toystory: 'ToyStory', emblema: 'EMBLEMA', elk: 'Elk Novations', evist: 'EVIST reports', mirprogramm: 'Mir Programm', gastro: 'GastroVoyage' };
 function setRole(key) {
   const r = ROLES[key]; if (!r) return;
   $('[data-proof]').textContent = r.proof;
@@ -174,6 +164,10 @@ setRole('fullstack');
 
 // ── screens dialog ───────────────────────────────────────────────────────
 const SHOTS = {
+  emblema: { title: 'EMBLEMA · screens', items: [
+    ['img/emblema-ring.jpg', 'A frame of an animation as the 480 × 480 emblem shows it'],
+    ['img/emblema.jpg', 'The iPhone home-screen widget: what is playing and the library'],
+  ] },
   royalpark: { title: 'Royal Park CRM · screens (demo data)', items: [
     ['img/royalpark-payments.jpg', 'Admin panel: payments by apartment, amount and method'],
     ['img/royalpark-resident.jpg', 'Resident web cabinet: bills and the balance'],

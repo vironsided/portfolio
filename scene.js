@@ -211,22 +211,22 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
 
   // ── where the camera stops: one pose per section ─────────────────────────
   let poses = null;          // [{ p, pos, look, key }]
-  const SIDE = { royalpark: 1, toystory: -1, elk: 1, evist: -1, mirprogramm: 1, gastro: -1 };
+  const SIDE = { royalpark: 1, toystory: -1, emblema: 1, elk: -1, evist: 1, mirprogramm: -1, gastro: 1 };
   const LOW = new Set(['hire', 'experience', 'about', 'contact']);
-  const ORDER = ['royalpark', 'toystory', 'elk', 'evist', 'mirprogramm', 'gastro'];
+  const ORDER = ['royalpark', 'toystory', 'emblema', 'elk', 'evist', 'mirprogramm', 'gastro'];
   const panelAt = key => { const i = ORDER.indexOf(key); return new THREE.Vector3(SIDE[key] * 1.0, -0.2 + (i % 2) * 0.35, -36 - i * 24); };
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const FIXED = {
     top: [V(0, 0, 8), V(0, 1.2, -6)],
     say1: [V(0, 0.6, -2), V(-3, -2.4, -18)],
     work: [V(0, 0.5, -14), V(1.2, -0.4, -34)],
-    hire: [V(0, 0.9, -172), V(0, -0.8, -188)],
-    say2: [V(-1, 1.4, -184), V(-7, -1.5, -202)],
-    say3: [V(1, 1.8, -196), V(-2, -3.2, -216)],
-    say4: [V(0, 2.2, -208), V(3, -4.5, -228)],
-    experience: [V(0, 2.4, -220), V(-3, 0.4, -238)],
-    about: [V(0, 2.5, -231), V(3, 0.2, -249)],
-    contact: [V(0, 3.0, -243), V(0, 0.8, -258)],
+    hire: [V(0, 0.9, -196), V(0, -0.8, -212)],
+    say2: [V(-1, 1.4, -208), V(-7, -1.5, -226)],
+    say3: [V(1, 1.8, -220), V(-2, -3.2, -240)],
+    say4: [V(0, 2.2, -232), V(3, -4.5, -252)],
+    experience: [V(0, 2.4, -244), V(-3, 0.4, -262)],
+    about: [V(0, 2.5, -255), V(3, 0.2, -273)],
+    contact: [V(0, 3.0, -267), V(0, 0.8, -282)],
   };
   function poseFor(key) {
     if (FIXED[key]) return FIXED[key];

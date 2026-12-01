@@ -302,23 +302,25 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
   }
 
   // ── post: bloom for the Sun and the glints, then a little film grain ─────
-  const composer = new EffectComposer(renderer);
+  // multisampled target: smooth edges on the station and the displays, even on 1366x768 screens
+  const lowRes = devicePixelRatio < 1.5;
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: phone ? 2 : 4 }));
   const farPass = new RenderPass(far, farCam);
   const nearPass = new RenderPass(near, cam); nearPass.clear = false; nearPass.clearDepth = true;
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), phone ? 0.5 : 0.65, 0.55, 0.92);
   // the helmet: a curved visor (a little barrel distortion and colour fringing at the edges), its dark rim,
   // a soft reflection of the Sun on the inside of the glass, faint breath fog at the bottom, film grain
   const visor = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uT: time, uAmt: { value: phone ? 0.03 : 0.04 }, uAspect: { value: 1.6 }, uFog: { value: 0 } },
+    uniforms: { tDiffuse: { value: null }, uT: time, uAmt: { value: lowRes ? 0.0 : (phone ? 0.02 : 0.025) }, uAspect: { value: 1.6 }, uFog: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: /* glsl */`uniform sampler2D tDiffuse; uniform float uT, uAmt, uAspect, uFog; varying vec2 vUv;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uT*7.0) * 43758.5453); }
       vec2 barrel(vec2 uv, float k){ vec2 d = uv - 0.5; d.x *= uAspect; float r2 = dot(d, d); d *= 1.0 + k * r2; d.x /= uAspect; return 0.5 + d; }
       void main(){
         vec3 c;
-        c.r = texture2D(tDiffuse, barrel(vUv, 0.055)).r;
+        c.r = texture2D(tDiffuse, barrel(vUv, 0.0515)).r;
         c.g = texture2D(tDiffuse, barrel(vUv, 0.050)).g;
-        c.b = texture2D(tDiffuse, barrel(vUv, 0.045)).b;
+        c.b = texture2D(tDiffuse, barrel(vUv, 0.0485)).b;
         vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
         // the visor's edge: an ellipse wider than tall, darker toward the top corners
         float e = length(q * vec2(0.6, 0.95));
@@ -344,7 +346,7 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
   const look = new THREE.Vector3(), basis = new THREE.Matrix4(), qOrbit = new THREE.Quaternion();
   const qPitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), PITCH);
   const up = new THREE.Vector3(), fwd = new THREE.Vector3(), right = new THREE.Vector3();
-  let first = true;
+  let first = true; const startT = performance.now() / 1000;
 
   function resize() {
     const w = innerWidth, h = innerHeight;
@@ -435,6 +437,8 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
     }
     if (issRef && !reduce) issRef.rotation.y += dt * 0.004;
 
+    // weak graphics card: after a few seconds at a low frame rate, drop the bloom (the most expensive pass)
+    if (bloom.enabled && t - startT > 4 && t - startT < 12 && fps < 34) bloom.enabled = false;
     composer.render(dt);
     requestAnimationFrame(frame);
   }

@@ -231,7 +231,7 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
   function poseFor(key) {
     if (FIXED[key]) return FIXED[key];
     const P = panelAt(key), s = SIDE[key];
-    if (phone) return [P.clone().add(V(0, -2.1, 10)), P.clone().add(V(0, -2.1, 0))];
+    if (phone) return [P.clone().add(V(0, -2.8, 11.2)), P.clone().add(V(0, -2.8, 0))];
     return [P.clone().add(V(-s * 2.45, 0.15, 7.4)), P.clone().add(V(-s * 2.45, 0.05, 0))];
   }
   function placeDisplay(key) {

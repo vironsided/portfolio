@@ -183,7 +183,9 @@ main > * { position: relative; min-height: 100svh; padding: 96px var(--m) 88px; 
   .hud-sec { display: none; }
   .hud-bottom { justify-content: flex-end; }
   .rows li { flex-direction: column; gap: 2px; }
-  .proj .stack { font-size: 12px; }
+  .proj .stack { font-size: 11px; line-height: 1.45; }
+  .proj p:not(.mono) { font-size: 15px; line-height: 1.5; }
+  .proj h3 { font-size: 40px; }
   .kicker { margin-top: 10svh; }
 }
 @media (prefers-reduced-motion: reduce) {

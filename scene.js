@@ -9,6 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { createTiles } from './earth-tiles.js';
 
 const R = 10;                 // Earth radius in far units (6371 km)
 const ALT = R * 408 / 6371;   // the station's altitude
@@ -41,34 +42,52 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
   far.add(sky);
 
   const time = { value: 0 };
-  const earthMat = new THREE.ShaderMaterial({
-    uniforms: { uDay: { value: srgb('space/earth-day.jpg') }, uNight: { value: srgb('space/earth-night.jpg') },
-      uBRC: { value: texLoader.load('space/earth-clouds.jpg') }, uSun: { value: SUN_FAR }, uT: time },
-    vertexShader: /* glsl */`varying vec2 vUv; varying vec3 vN; varying vec3 vP;
-      void main(){ vUv = uv; vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position,1.0); vP = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: /* glsl */`uniform sampler2D uDay, uNight, uBRC; uniform vec3 uSun; uniform float uT;
-      varying vec2 vUv; varying vec3 vN; varying vec3 vP;
+  const earthUniforms = { uDay: { value: srgb('space/earth-day.jpg') }, uNight: { value: srgb('space/earth-night.jpg') },
+    uBRC: { value: texLoader.load('space/earth-clouds.jpg') }, uSun: { value: SUN_FAR }, uT: time };
+  const earthMaterial = tile => new THREE.ShaderMaterial({
+    defines: tile ? { TILE: 1 } : {},
+    uniforms: { ...earthUniforms, uTile: { value: null }, uNightTile: { value: null }, uHasNight: { value: 0 } },
+    vertexShader: /* glsl */`varying vec2 vUv; varying vec2 vG; varying vec3 vN; varying vec3 vP;
+      #ifdef TILE
+      attribute vec2 guv;
+      #endif
+      void main(){ vUv = uv;
+        #ifdef TILE
+        vG = guv;
+        #else
+        vG = uv;
+        #endif
+        vN = normalize(mat3(modelMatrix)*normal); vec4 w = modelMatrix*vec4(position,1.0); vP = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: /* glsl */`uniform sampler2D uDay, uNight, uBRC, uTile, uNightTile; uniform vec3 uSun; uniform float uT, uHasNight;
+      varying vec2 vUv; varying vec2 vG; varying vec3 vN; varying vec3 vP;
       void main(){
         vec3 n = normalize(vN), v = normalize(cameraPosition - vP);
         float ndl = dot(n, uSun);
         float day = smoothstep(-0.12, 0.22, ndl);
-        vec3 brc = texture2D(uBRC, vUv).rgb;
-        float cloud = smoothstep(0.18, 0.95, texture2D(uBRC, vUv + vec2(uT * 0.00025, 0.0)).b) * 0.85;
-        float rough = brc.g;
-        vec3 col = texture2D(uDay, vUv).rgb * max(ndl, 0.0) * 0.95;
+        vec3 brc = texture2D(uBRC, vG).rgb;
+        float cloud = smoothstep(0.3, 0.95, texture2D(uBRC, vG + vec2(uT * 0.00025, 0.0)).b) * 0.6;
+        float ocean = 1.0 - smoothstep(0.25, 0.6, brc.g);
+        #ifdef TILE
+        vec3 ground = texture2D(uTile, vUv).rgb;
+        #else
+        vec3 ground = texture2D(uDay, vG).rgb;
+        #endif
+        vec3 col = ground * max(ndl, 0.0) * 1.05;
         vec3 h = normalize(uSun + v);
-        float ocean = 1.0 - smoothstep(0.25, 0.6, rough);
-        col += vec3(1.0, 0.86, 0.66) * pow(max(dot(n, h), 0.0), 90.0) * ocean * 3.0 * step(0.0, ndl);
-        vec3 lit = vec3(0.92, 0.94, 0.97) * max(ndl, 0.0) * 0.85;
-        col = mix(col, lit, cloud);
-        vec3 nightL = pow(texture2D(uNight, vUv).rgb, vec3(3.0)) * vec3(1.0, 0.72, 0.4) * 3.2;
-        col += nightL * (1.0 - day) * (1.0 - cloud * 0.85);
+        col += vec3(1.0, 0.86, 0.66) * pow(max(dot(n, h), 0.0), 90.0) * ocean * 2.5 * step(0.0, ndl);
+        col = mix(col, vec3(0.92, 0.94, 0.97) * max(ndl, 0.0) * 0.9, cloud);
+        vec3 nightL = pow(texture2D(uNight, vG).rgb, vec3(3.0)) * 3.2;
+        #ifdef TILE
+        if (uHasNight > 0.5) nightL = pow(texture2D(uNightTile, vUv).rgb, vec3(2.2)) * 2.4;
+        #endif
+        col += nightL * vec3(1.0, 0.72, 0.4) * (1.0 - day) * (1.0 - cloud * 0.85);
         float fres = pow(1.0 - max(dot(n, v), 0.0), 2.6);
         vec3 atm = mix(vec3(1.0, 0.45, 0.2), vec3(0.32, 0.58, 1.0), smoothstep(-0.1, 0.35, ndl));
-        col = mix(col, atm * smoothstep(-0.25, 0.4, ndl) * 0.9, fres * 0.6);
+        col = mix(col, atm * smoothstep(-0.25, 0.4, ndl) * 0.9, fres * 0.55);
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
+  const earthMat = earthMaterial(false);
   const earth = new THREE.Mesh(new THREE.SphereGeometry(R, phone ? 96 : 160, phone ? 64 : 100), earthMat);
   // an ISS-like ground track: from the Mediterranean in daylight, east-south-east, into the night over India
   const ll = (lat, lon) => { const u = (lon + 180) / 360 * Math.PI * 2, f = THREE.MathUtils.degToRad(lat);
@@ -78,6 +97,8 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
   const e3 = new THREE.Vector3().crossVectors(eDir, eStart);
   earth.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(eDir, eStart, e3).transpose());
   far.add(earth);
+  const tiles = createTiles({ R, parent: earth, material: earthMaterial(true), phone });
+  let lastTiles = 0;
 
   const atmo = new THREE.Mesh(new THREE.SphereGeometry(R * 1.018, 128, 64), new THREE.ShaderMaterial({
     uniforms: { uSun: { value: SUN_FAR } },
@@ -136,6 +157,10 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
     const arrayMat = new THREE.MeshStandardMaterial({ color: 0x4a3420, metalness: 0.55, roughness: 0.38, envMapIntensity: 1.4 });
     const hullMat = new THREE.MeshStandardMaterial({ color: 0xd9d6cf, metalness: 0.15, roughness: 0.62 });
     const trussMat = new THREE.MeshStandardMaterial({ color: 0x9da2a8, metalness: 0.8, roughness: 0.4 });
+    const centers = [];
+    iss.traverse(o => { if (o.isMesh) centers.push([o, new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3())]); });
+    const mid = new THREE.Vector3(); centers.forEach(([, c]) => mid.add(c)); mid.divideScalar(Math.max(1, centers.length));
+    centers.forEach(([o, c]) => { if (c.distanceTo(mid) > Math.max(size.x, size.y, size.z) * 0.6) o.visible = false; });
     iss.traverse(o => {
       if (!o.isMesh) return;
       o.geometry.computeBoundingBox();
@@ -187,6 +212,7 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
   // ── where the camera stops: one pose per section ─────────────────────────
   let poses = null;          // [{ p, pos, look, key }]
   const SIDE = { royalpark: 1, toystory: -1, elk: 1, evist: -1, mirprogramm: 1, gastro: -1 };
+  const LOW = new Set(['hire', 'experience', 'about', 'contact']);
   const ORDER = ['royalpark', 'toystory', 'elk', 'evist', 'mirprogramm', 'gastro'];
   const panelAt = key => { const i = ORDER.indexOf(key); return new THREE.Vector3(SIDE[key] * 1.0, -0.2 + (i % 2) * 0.35, -36 - i * 24); };
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -229,10 +255,26 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
       if (p <= b.p) {
         const t = smooth(THREE.MathUtils.clamp((p - a.p) / Math.max(1e-6, b.p - a.p), 0, 1));
         pos.lerpVectors(a.pos, b.pos, t); look.lerpVectors(a.look, b.look, t);
+        lowered = THREE.MathUtils.lerp(LOW.has(a.key) ? 1 : 0, LOW.has(b.key) ? 1 : 0, t);
         return;
       }
     }
-    const l = poses[poses.length - 1]; pos.copy(l.pos); look.copy(l.look);
+    const l = poses[poses.length - 1]; pos.copy(l.pos); look.copy(l.look); lowered = LOW.has(l.key) ? 1 : 0;
+  }
+
+  // ── his own arms: gloves on the jetpack's hand controllers, lit by the same Sun ──
+  const handsTex = srgb('space/hands.webp');
+  const handsMat = new THREE.MeshBasicMaterial({ map: handsTex, transparent: true, depthTest: false, depthWrite: false });
+  const hands = new THREE.Mesh(new THREE.PlaneGeometry(1, 1344 / 714 > 0 ? 714 / 1344 : 1), handsMat);
+  hands.renderOrder = 999; cam.add(hands);
+  let handsBaseY = 0, handsDrop = 0, kick = 0, lowered = 0;
+  function placeHands() {
+    const d = 1, vh = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * d, vw = vh * cam.aspect;
+    const w = phone ? vw * 1.25 : Math.min(vw * 0.72, vh * 1.3), h = w * 714 / 1344;
+    hands.scale.set(w, w, 1);
+    handsBaseY = -vh / 2 + h * (phone ? 0.05 : 0.09);
+    handsDrop = h * 0.75;
+    hands.position.set(0, handsBaseY, -d);
   }
 
   // ── jetpack gas ───────────────────────────────────────────────────────────
@@ -256,6 +298,7 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
       }
     }
     onThrust && onThrust(strength);
+    kick = Math.min(1, 0.4 + strength * 0.5);
   }
 
   // ── post: bloom for the Sun and the glints, then a little film grain ─────
@@ -263,18 +306,37 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
   const farPass = new RenderPass(far, farCam);
   const nearPass = new RenderPass(near, cam); nearPass.clear = false; nearPass.clearDepth = true;
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), phone ? 0.5 : 0.65, 0.55, 0.92);
-  const grain = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uT: time, uAmt: { value: phone ? 0.035 : 0.045 } },
+  // the helmet: a curved visor (a little barrel distortion and colour fringing at the edges), its dark rim,
+  // a soft reflection of the Sun on the inside of the glass, faint breath fog at the bottom, film grain
+  const visor = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, uT: time, uAmt: { value: phone ? 0.03 : 0.04 }, uAspect: { value: 1.6 }, uFog: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: /* glsl */`uniform sampler2D tDiffuse; uniform float uT, uAmt; varying vec2 vUv;
+    fragmentShader: /* glsl */`uniform sampler2D tDiffuse; uniform float uT, uAmt, uAspect, uFog; varying vec2 vUv;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uT*7.0) * 43758.5453); }
-      void main(){ vec4 c = texture2D(tDiffuse, vUv);
-        vec2 q = vUv - 0.5; float vig = smoothstep(0.95, 0.25, length(q*vec2(1.1, 1.0)));
-        c.rgb *= mix(0.62, 1.0, vig);
-        c.rgb += (h(vUv*1000.0) - 0.5) * uAmt;
-        gl_FragColor = c; }`,
+      vec2 barrel(vec2 uv, float k){ vec2 d = uv - 0.5; d.x *= uAspect; float r2 = dot(d, d); d *= 1.0 + k * r2; d.x /= uAspect; return 0.5 + d; }
+      void main(){
+        vec3 c;
+        c.r = texture2D(tDiffuse, barrel(vUv, 0.055)).r;
+        c.g = texture2D(tDiffuse, barrel(vUv, 0.050)).g;
+        c.b = texture2D(tDiffuse, barrel(vUv, 0.045)).b;
+        vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0);
+        // the visor's edge: an ellipse wider than tall, darker toward the top corners
+        float e = length(q * vec2(0.6, 0.95));
+        float rim = smoothstep(0.47, 0.64, e);
+        c *= 1.0 - rim * 0.96;
+        float bevel = smoothstep(0.035, 0.0, abs(e - 0.5)) * (0.4 + 0.6 * smoothstep(0.2, 0.8, vUv.y));
+        c += vec3(0.05, 0.055, 0.06) * bevel; // light caught by the visor's edge
+        // the Sun's reflection on the inside of the glass, a faint arc at the upper left
+        float arc = exp(-pow((length((vUv - vec2(0.12, 1.05)) * vec2(uAspect, 1.0)) - 0.62) * 9.0, 2.0)) * smoothstep(0.0, 0.5, vUv.y);
+        c += vec3(0.07, 0.075, 0.08) * arc;
+        // breath fog at the bottom of the visor, pulsing slowly
+        float fog = smoothstep(0.32, 0.0, vUv.y) * (0.5 + 0.5 * sin(uT * 0.9)) * uFog;
+        c = mix(c, vec3(0.55, 0.58, 0.62) * (0.2 + 0.8 * dot(c, vec3(0.33))), fog * 0.18);
+        c += (h(vUv * 1000.0) - 0.5) * uAmt;
+        gl_FragColor = vec4(c, 1.0);
+      }`,
   });
-  composer.addPass(farPass); composer.addPass(nearPass); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(grain);
+  composer.addPass(farPass); composer.addPass(nearPass); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(visor);
 
   // ── loop ──────────────────────────────────────────────────────────────────
   let target = 0, current = 0, mx = 0, my = 0, sx = 0, sy = 0, fps = 60, last = performance.now(), running = true;
@@ -289,6 +351,8 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
     renderer.setSize(w, h, false); composer.setSize(w, h);
     bloom.resolution.set(w / 2, h / 2);
     for (const c of [cam, farCam]) { c.aspect = w / h; c.updateProjectionMatrix(); }
+    visor.uniforms.uAspect.value = w / h;
+    placeHands();
   }
   resize();
   addEventListener('resize', resize);
@@ -301,6 +365,7 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
     fps += ((dt > 0 ? 1 / dt : 60) - fps) * 0.05;
     const t = now / 1000;
     time.value = reduce ? 0 : t;
+    visor.uniforms.uFog.value = reduce ? 0 : 1;
     current += (target - current) * (reduce ? 1 : Math.min(1, dt * 2.6));
     sx += (mx - sx) * Math.min(1, dt * 2); sy += (my - sy) * Math.min(1, dt * 2);
 
@@ -353,6 +418,16 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
     sunLight.color.setRGB(1, 0.86 + 0.1 * day, 0.75 + 0.2 * day);
     earthShine.intensity = 0.25 + 0.4 * day;
     sun.visible = day > 0.02;
+    const shade = 0.16 + 0.84 * day;
+    handsMat.color.setRGB(shade, shade, shade * (0.92 + 0.08 * day));
+    kick = Math.max(0, kick - dt * 2.2);
+    hands.position.y = handsBaseY - lowered * handsDrop + (reduce ? 0 : Math.sin(t * 0.7) * 0.004 - kick * 0.018);
+    hands.rotation.z = reduce ? 0 : kick * 0.01 * Math.sin(t * 9);
+    if (now - lastTiles > 250) {
+      lastTiles = now;
+      const inv = earth.quaternion.clone().invert();
+      tiles.update(farCam.position.clone().applyQuaternion(inv), SUN_FAR.clone().applyQuaternion(inv));
+    }
 
     for (const key in displays) {
       const g = displays[key];

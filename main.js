@@ -3,6 +3,7 @@ import { createAudio } from './audio.js';
 import { createDock } from './dock-ui.js';
 import emblemaRoom from './rooms/emblema.js';
 import royalparkRoom from './rooms/royalpark.js';
+import elkRoom from './rooms/elk.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -59,7 +60,11 @@ if (world) {
     c.save(); c.beginPath(); c.arc(0, -8, r * 0.44, 0, 7); c.fillStyle = '#05070a'; c.fill();
     c.lineWidth = 6; c.strokeStyle = '#ffb547'; c.stroke();
     c.fillStyle = '#ffb547'; c.beginPath(); c.arc(0, -8, r * 0.2, 0, 7); c.fill(); c.restore(); } });
-  world.addPanel('elk', 'img/elk.jpg', { aspect: 1280 / 900 });
+  world.addModule('elk', { title: 'ELK NOVATIONS', sub: 'MOD-04 · 2026', mark: (c, r) => {
+    c.save(); c.strokeStyle = '#ffb547'; c.lineWidth = 7; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(-r * 0.34, r * 0.22); c.lineTo(r * 0.34, r * 0.22); c.stroke();               // the site's skyline: a house and a hammer
+    c.beginPath(); c.moveTo(-r * 0.3, r * 0.22); c.lineTo(-r * 0.3, -r * 0.08); c.lineTo(-r * 0.08, -r * 0.3); c.lineTo(r * 0.14, -r * 0.08); c.lineTo(r * 0.14, r * 0.22); c.stroke();
+    c.beginPath(); c.moveTo(r * 0.2, -r * 0.3); c.lineTo(r * 0.36, r * 0.1); c.stroke(); c.fillStyle = '#ffb547'; c.fillRect(r * 0.12, -r * 0.38, r * 0.2, r * 0.1); c.restore(); } });
   world.addPanel('mirprogramm', 'img/mirprogramm.jpg', { aspect: 1280 / 900 });
   document.fonts.ready.then(() => {
     world.addPanel('evist', titleCard(['Azerishiq · 2024–25', 'EVIST reports', 'Oracle · PL/SQL', 'Reports module, built from scratch']));
@@ -85,6 +90,7 @@ if (world) world.onThrust(s => audio && audio.thrust(s));
 const ROOMS = {
   emblema: { name: 'EMBLEMA', spec: emblemaRoom },
   royalpark: { name: 'Royal Park', spec: royalparkRoom },
+  elk: { name: 'Elk Novations', spec: elkRoom },
 };
 if (world) createDock({ world, get audio() { return audio; }, projects: ROOMS });
 // a radio beep when you reach a project

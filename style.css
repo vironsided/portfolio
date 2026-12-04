@@ -234,7 +234,8 @@ html.docked .dock-btn { display: none; }
 @keyframes rmKen { from { transform: scale(1.03); } to { transform: scale(1.13) translateY(-1.5%); } }
 .rm-table { position: absolute; inset: 0; opacity: 0; transition: opacity 1.1s; }
 .rm-table.on { opacity: 1; }
-.rm-plate { position: absolute; background-size: cover; background-position: center; animation: rmDrift 24s ease-in-out infinite alternate; }
+.rm-rotor { position: absolute; }
+.rm-plate { position: absolute; inset: 0; background-size: cover; background-position: center; animation: rmDrift 24s ease-in-out infinite alternate; }
 @keyframes rmDrift { to { transform: scale(1.025) translate(-.6%, .4%); } }
 .rm-item { position: absolute; width: var(--w); padding: 0; border: 0; background: none; cursor: pointer; opacity: 0;
   transform: translate(-50%, -50%) rotate(var(--rot)) scale(.92); transition: opacity .7s, transform .5s cubic-bezier(.2,.7,.2,1), filter .4s, left .9s, top .9s, width .9s; }
@@ -286,3 +287,9 @@ html.docked .dock-btn { display: none; }
 .rm-brief-nav button { background: none; border: 0; color: #f2f4f5; cursor: pointer; font-size: 13px; letter-spacing: .12em; }
 .rm-brief-nav button:hover { color: #ffb547; }
 .room-exit { z-index: 9; }
+
+.tall .rm-tag { transform: translateX(-50%) rotate(calc(-1 * var(--rot) - 90deg)); top: 50%; left: calc(100% + 8px); transform-origin: left center; }
+.tall.holding .rm-phone { transform: translate(-50%, -50%) rotate(-90deg) !important; }
+.tall .rm-card-in { font-size: 1.3vh; } .tall .rm-card-in b { font-size: 2.1vh; }
+.tall.holding .rm-phone { width: calc(64vh * 585 / 1266) !important; top: 42% !important; }
+.tall .rm-sub { bottom: 4vh; font-size: 15px; }

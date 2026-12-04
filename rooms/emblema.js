@@ -6,7 +6,7 @@ export default {
   tableVo: R + 'vo2.mp3',
   tableLine: 'On the table: the emblem itself, prints from the app and the spec sheet. Pick up the phone to see the app.',
   items: [
-    { type: 'emblem', video: R + 'hop.mp4', big: R + 'emblem.mp4', x: 52, y: 47, w: 16, label: 'The emblem · a 480 × 480 round display, 60 fps' },
+    { type: 'emblem', video: R + 'emblem.mp4', x: 52, y: 47, w: 16, label: 'The emblem · a 480 × 480 round display, 60 fps' },
     { type: 'print', img: R + 'home.jpg', x: 67, y: 27, w: 7.5, rot: -8, label: 'App · Home: what is playing, the library' },
     { type: 'print', img: R + 'dynamic.jpg', x: 76.5, y: 33, w: 7.2, rot: 7, label: 'App · Dynamic: animations that follow the speed' },
     { type: 'print', img: R + 'device.jpg', x: 44, y: 76, w: 7.2, rot: 10, label: 'App · Device: Bluetooth LE, power, brightness' },

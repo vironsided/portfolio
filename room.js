@@ -32,14 +32,17 @@ export function createRoom(host, spec, { sound } = {}) {
 
   // 2) the table, seen from above; things are placed in % of the photo, which covers the screen
   const table = el('div', 'rm-table');
+  const rotor = el('div', 'rm-rotor');
   const plate = el('div', 'rm-plate');
   plate.style.backgroundImage = `url(${spec.table})`;
-  table.appendChild(plate);
+  rotor.appendChild(plate); table.appendChild(rotor);
   root.appendChild(table);
+  // the photo covers the screen; on a tall phone screen the table is turned a quarter so its long side runs down the screen
   function fit() {
-    const a = spec.tableAspect || 1344 / 768, w = innerWidth, h = innerHeight;
-    const pw = Math.max(w, h * a), ph = pw / a;
-    Object.assign(plate.style, { width: pw + 'px', height: ph + 'px', left: (w - pw) / 2 + 'px', top: (h - ph) / 2 + 'px' });
+    const a = spec.tableAspect || 1344 / 768, w = innerWidth, h = innerHeight, tall = h > w;
+    const pw = tall ? Math.max(h, w * a) : Math.max(w, h * a), ph = pw / a;
+    root.classList.toggle('tall', tall);
+    Object.assign(rotor.style, { width: pw + 'px', height: ph + 'px', left: (w - pw) / 2 + 'px', top: (h - ph) / 2 + 'px', transform: tall ? 'rotate(90deg)' : '' });
   }
   fit(); addEventListener('resize', fit);
 

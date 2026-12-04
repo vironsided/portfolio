@@ -293,3 +293,11 @@ html.docked .dock-btn { display: none; }
 .tall .rm-card-in { font-size: 1.3vh; } .tall .rm-card-in b { font-size: 2.1vh; }
 .tall.holding .rm-phone { width: calc(64vh * 585 / 1266) !important; top: 42% !important; }
 .tall .rm-sub { bottom: 4vh; font-size: 15px; }
+.rm-phone .rm-screen { aspect-ratio: var(--ar); }
+.rm-tablet .rm-screen { border-radius: 2.2% / 3.5%; box-shadow: 0 0 0 .55vw #0d0e10, 0 0 0 .62vw #3b3e43, 0 18px 30px rgba(0,0,0,.6); }
+.holding .rm-tablet { width: min(84vw, calc(74vh * var(--ar))) !important; }
+.tall.holding .rm-tablet { width: min(84vh, calc(80vw * var(--ar))) !important; top: 50% !important; }
+.rm-typed i { position: absolute; transform: translate(0, -50%); background: #fff; padding: .25em 14% .25em 0; min-width: 22%; font: 500 clamp(9px, 1.05vw, 15px)/1 Geist, sans-serif; color: #1b1d20; letter-spacing: .04em; font-style: normal; white-space: nowrap; }
+.rm-vid { display: block; padding: 3.5%; background: #0c0d0f; border-radius: 6px; box-shadow: 0 0 0 1px #3b3e43, 0 16px 28px rgba(0,0,0,.6); }
+.rm-vid video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 3px; }
+.rm-vid.big { width: min(80vw, 120vh); }

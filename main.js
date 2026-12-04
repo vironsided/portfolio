@@ -2,6 +2,7 @@ import { createScene } from './scene.js';
 import { createAudio } from './audio.js';
 import { createDock } from './dock-ui.js';
 import emblemaRoom from './rooms/emblema.js';
+import royalparkRoom from './rooms/royalpark.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -49,7 +50,10 @@ const stops = () => {
 
 if (world) {
   world.setStops(stops());
-  world.addPanel('royalpark', 'img/royalpark-payments.jpg');
+  world.addModule('royalpark', { title: 'ROYAL PARK', sub: 'MOD-01 · 2025–26', mark: (c, r) => {
+    c.save(); c.strokeStyle = '#ffb547'; c.fillStyle = '#ffb547'; c.lineWidth = 7; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(-r * 0.36, -r * 0.02); c.lineTo(0, -r * 0.36); c.lineTo(r * 0.36, -r * 0.02); c.stroke();   // a roof
+    c.strokeRect(-r * 0.26, -r * 0.02, r * 0.52, r * 0.3); c.fillRect(-r * 0.06, r * 0.1, r * 0.12, r * 0.18); c.restore(); } });
   world.addPanel('toystory', 'img/toystory-flow.mp4', { video: true, aspect: 16 / 9 });
   world.addModule('emblema', { title: 'EMBLEMA', sub: 'MOD-03 · 2026', mark: (c, r) => {
     c.save(); c.beginPath(); c.arc(0, -8, r * 0.44, 0, 7); c.fillStyle = '#05070a'; c.fill();
@@ -80,6 +84,7 @@ if (world) world.onThrust(s => audio && audio.thrust(s));
 // docking with a project's module
 const ROOMS = {
   emblema: { name: 'EMBLEMA', spec: emblemaRoom },
+  royalpark: { name: 'Royal Park', spec: royalparkRoom },
 };
 if (world) createDock({ world, get audio() { return audio; }, projects: ROOMS });
 // a radio beep when you reach a project

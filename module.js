@@ -5,13 +5,19 @@ import * as THREE from 'three';
 
 const LEN = 5.4, RAD = 1.75;
 
-// quilted blanket: a height map (pillows between stitched seams) -> colour + normal map
-function blanketMaps(patch, u = 0) {
-  const W = 2048, H = 1024;
+// quilted blanket: a height map (pillows between stitched seams) -> colour + normal map.
+// The height and normal maps are the same for every module, so they are made once and shared.
+const SMALL = matchMedia('(max-width: 760px)').matches;
+let shared = null;
+function blanketBase() {
+  if (shared) return shared;
+  const W = SMALL ? 1024 : 2048, H = W / 2;
   const hc = document.createElement('canvas'); hc.width = W; hc.height = H;
   const h = hc.getContext('2d');
-  h.fillStyle = '#808080'; h.fillRect(0, 0, W, H);
-  const cols = 9, rows = 3, pw = W / cols, ph = H / rows;
+  h.scale(W / 2048, H / 1024);
+  const SW = 2048, SH = 1024;
+  h.fillStyle = '#808080'; h.fillRect(0, 0, SW, SH);
+  const cols = 9, rows = 3, pw = SW / cols, ph = SH / rows;
   for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
     const x = i * pw, y = j * ph;
     const g = h.createRadialGradient(x + pw / 2, y + ph / 2, 4, x + pw / 2, y + ph / 2, Math.max(pw, ph) * 0.62);
@@ -26,40 +32,50 @@ function blanketMaps(patch, u = 0) {
   }
   // seams between blankets, and the quilting stitch lines inside each blanket (a diamond grid)
   h.fillStyle = '#4a4a4a';
-  for (let i = 0; i <= cols; i++) h.fillRect(i * pw - 2, 0, 4, H);
-  for (let j = 0; j <= rows; j++) h.fillRect(0, j * ph - 2, W, 4);
+  for (let i = 0; i <= cols; i++) h.fillRect(i * pw - 2, 0, 4, SH);
+  for (let j = 0; j <= rows; j++) h.fillRect(0, j * ph - 2, SW, 4);
   h.strokeStyle = 'rgba(90,90,90,0.55)'; h.lineWidth = 2;
-  for (let d = -H; d < W + H; d += 74) { h.beginPath(); h.moveTo(d, 0); h.lineTo(d + H, H); h.stroke(); h.beginPath(); h.moveTo(d, H); h.lineTo(d + H, 0); h.stroke(); }
-  // colour
-  const cc = document.createElement('canvas'); cc.width = W; cc.height = H;
-  const c = cc.getContext('2d');
-  c.fillStyle = '#e4e1da'; c.fillRect(0, 0, W, H);
-  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
-    const t = Math.random();
-    c.fillStyle = t < 0.15 ? 'rgba(214,196,150,0.35)' : t < 0.3 ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0)';
-    c.fillRect(i * pw, j * ph, pw, ph);
-  }
-  c.globalAlpha = 0.28; c.globalCompositeOperation = 'multiply'; c.drawImage(hc, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
-  c.fillStyle = 'rgba(110,104,95,0.55)';
-  for (let i = 0; i <= cols; i++) for (let y = 8; y < H; y += 26) c.fillRect(i * pw - 1, y, 2, 8);
-  for (let j = 0; j <= rows; j++) for (let x = 8; x < W; x += 26) c.fillRect(x, j * ph - 1, 8, 2);
-  // grime near the rings
-  const gr = c.createLinearGradient(0, 0, 0, H);
-  gr.addColorStop(0, 'rgba(60,55,45,0.18)'); gr.addColorStop(0.12, 'rgba(0,0,0,0)'); gr.addColorStop(0.88, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(60,55,45,0.18)');
-  c.fillStyle = gr; c.fillRect(0, 0, W, H);
-  if (patch) { patch(c, u * W, H * 0.5); if (u === 0) patch(c, W, H * 0.5); }   // u = 0 faces the module's +Z side, u = 0.5 its -Z side
+  for (let d = -SH; d < SW + SH; d += 74) { h.beginPath(); h.moveTo(d, 0); h.lineTo(d + SH, SH); h.stroke(); h.beginPath(); h.moveTo(d, SH); h.lineTo(d + SH, 0); h.stroke(); }
   // normal map from the height map
   const src = h.getImageData(0, 0, W, H).data, nc = document.createElement('canvas'); nc.width = W; nc.height = H;
   const nx = nc.getContext('2d'), out = nx.createImageData(W, H), o = out.data;
   const at = (x, y) => src[(((y + H) % H) * W + ((x + W) % W)) * 4] / 255;
+  const k = 2.2 * W / 2048;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const dx = (at(x + 1, y) - at(x - 1, y)) * 2.2, dy = (at(x, y + 1) - at(x, y - 1)) * 2.2;
+    const dx = (at(x + 1, y) - at(x - 1, y)) * k, dy = (at(x, y + 1) - at(x, y - 1)) * k;
     const l = Math.hypot(dx, dy, 1), i = (y * W + x) * 4;
     o[i] = (-dx / l * 0.5 + 0.5) * 255; o[i + 1] = (dy / l * 0.5 + 0.5) * 255; o[i + 2] = (1 / l * 0.5 + 0.5) * 255; o[i + 3] = 255;
   }
   nx.putImageData(out, 0, 0);
-  const map = new THREE.CanvasTexture(cc); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
   const normalMap = new THREE.CanvasTexture(nc); normalMap.anisotropy = 8;
+  // per-blanket tints, also shared so every module has the same weathering
+  const tints = [];
+  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) { const t = Math.random(); tints.push(t < 0.15 ? 'rgba(214,196,150,0.35)' : t < 0.3 ? 'rgba(255,255,255,0.25)' : null); }
+  shared = { W, H, hc, normalMap, cols, rows, pw, ph, tints };
+  return shared;
+}
+
+// the colour map: base cloth, tints, the height map multiplied in, stitches, grime, and this module's patch
+function blanketMaps(patch, u = 0) {
+  const { W, H, hc, normalMap, cols, rows, pw, ph, tints } = blanketBase();
+  // colour
+  const cc = document.createElement('canvas'); cc.width = W; cc.height = H;
+  const c = cc.getContext('2d');
+  c.globalAlpha = 1; c.fillStyle = '#e4e1da'; c.fillRect(0, 0, W, H);
+  c.globalAlpha = 0.28; c.globalCompositeOperation = 'multiply'; c.drawImage(hc, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  c.save(); c.scale(W / 2048, H / 1024);
+  const SW = 2048, SH = 1024;
+  tints.forEach((f, n) => { if (!f) return; c.fillStyle = f; c.fillRect(Math.floor(n / rows) * pw, (n % rows) * ph, pw, ph); });
+  c.fillStyle = 'rgba(110,104,95,0.55)';
+  for (let i = 0; i <= cols; i++) for (let y = 8; y < SH; y += 26) c.fillRect(i * pw - 1, y, 2, 8);
+  for (let j = 0; j <= rows; j++) for (let x = 8; x < SW; x += 26) c.fillRect(x, j * ph - 1, 8, 2);
+  // grime near the rings
+  const gr = c.createLinearGradient(0, 0, 0, SH);
+  gr.addColorStop(0, 'rgba(60,55,45,0.18)'); gr.addColorStop(0.12, 'rgba(0,0,0,0)'); gr.addColorStop(0.88, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(60,55,45,0.18)');
+  c.fillStyle = gr; c.fillRect(0, 0, SW, SH);
+  if (patch) { patch(c, u * SW, SH * 0.5); if (u === 0) patch(c, SW, SH * 0.5); }   // u = 0 faces the module's +Z side, u = 0.5 its -Z side
+  c.restore();
+  const map = new THREE.CanvasTexture(cc); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
   return { map, normalMap };
 }
 
@@ -80,14 +96,15 @@ export function patchPainter({ title, sub, mark }) {
   };
 }
 
-export function createModule({ patch, face = 1 } = {}) {   // face: the local Z side the viewer sees (+1 or -1)
+let plainMaps = null;
+export function createModule({ patch, face = 1, glow } = {}) {   // face: the local Z side the viewer sees (+1 or -1)
   const g = new THREE.Group();
   const metal = new THREE.MeshStandardMaterial({ color: 0xb9bdc2, metalness: 0.85, roughness: 0.34 });
   const darkMetal = new THREE.MeshStandardMaterial({ color: 0x55595f, metalness: 0.8, roughness: 0.45 });
   const rail = new THREE.MeshStandardMaterial({ color: 0xd8a63a, metalness: 0.7, roughness: 0.35 });
   const { map, normalMap } = blanketMaps(patch, face > 0 ? 0 : 0.5);
   const blanket = new THREE.MeshStandardMaterial({ map, normalMap, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.82, metalness: 0.02 });
-  const plain = blanketMaps(null);
+  const plain = plainMaps || (plainMaps = blanketMaps(null));
   const blanketPlain = new THREE.MeshStandardMaterial({ map: plain.map, normalMap: plain.normalMap, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.82, metalness: 0.02 });
 
   // body: the cylinder lies along X
@@ -120,7 +137,7 @@ export function createModule({ patch, face = 1 } = {}) {   // face: the local Z 
 
   // fore bulkhead with the hatch
   const fore = new THREE.Group(); fore.position.x = LEN / 2 + 0.13; g.add(fore);
-  const bulk = new THREE.Mesh(new THREE.CylinderGeometry(RAD, RAD, 0.06, 96), darkMetal);
+  const bulk = new THREE.Mesh(new THREE.CylinderGeometry(RAD, RAD, 0.06, 96), new THREE.MeshStandardMaterial({ color: 0x8a8f96, metalness: 0.75, roughness: 0.42, emissive: 0x1a1d22 }));
   bulk.rotation.z = Math.PI / 2; fore.add(bulk);
   const hs = new THREE.Shape(), hw = 0.62, hh = 0.78, cr = 0.18;
   hs.moveTo(-hw + cr, -hh); hs.lineTo(hw - cr, -hh); hs.quadraticCurveTo(hw, -hh, hw, -hh + cr); hs.lineTo(hw, hh - cr);
@@ -131,10 +148,8 @@ export function createModule({ patch, face = 1 } = {}) {   // face: the local Z 
   // the light inside, seen through the opening
   const inside = new THREE.Mesh(new THREE.ShapeGeometry(hs), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.6, 0.9) }));
   inside.rotation.y = Math.PI / 2; inside.position.x = -0.05; fore.add(inside);
-  const glow = new THREE.PointLight(0xffc27a, 0, 7, 1.6); glow.position.set(0.6, 0, 0); fore.add(glow);
-  // a floodlight above the hatch, as on the station's berthing ports, so the hatch reads even on the night side
-  const flood = new THREE.SpotLight(0xdfe9ff, 9, 6, 0.75, 0.6, 1.4); flood.position.set(0.7, 1.35, 0); flood.target.position.set(0, -0.4, 0);
-  fore.add(flood, flood.target);
+  // the warm light from inside is one shared light, moved to whichever module is opening (lights are costly)
+  // a floodlight lamp above the hatch; its light is faked by a lighter bulkhead, so it costs nothing per frame
   const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.22), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 3.2, 3.5) }));
   lamp.position.set(0.12, 1.32, 0); fore.add(lamp);
   // the door swings on a hinge at its left edge (+Z side when seen from outside)
@@ -187,7 +202,10 @@ export function createModule({ patch, face = 1 } = {}) {   // face: the local Z 
   return {
     group: g,
     hatchWorld: (v = new THREE.Vector3()) => fore.localToWorld(v.set(0.4, 0, 0)),
-    setOpen(k) { open = k; hinge.rotation.y = -k * 1.9; glow.intensity = k * 6; },
+    setOpen(k) {
+      open = k; hinge.rotation.y = -k * 1.9;
+      if (glow) { if (glow.parent !== fore) { fore.add(glow); glow.position.set(0.6, 0, 0); } glow.intensity = k * 6; }
+    },
     spin(k) { wheel.rotation.x = k * Math.PI * 1.5; },
     tick(t) {
       const blink = (Math.sin(t * 3.1) > 0.92) ? 1 : 0.05, blink2 = (Math.sin(t * 3.1 + 2) > 0.92) ? 1 : 0.05;

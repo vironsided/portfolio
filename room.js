@@ -53,6 +53,7 @@ export function createRoom(host, spec, { sound } = {}) {
     n.style.setProperty('--w', it.w + '%'); n.style.setProperty('--rot', (it.rot || 0) + 'deg');
     if (it.type === 'emblem') n.innerHTML = `<span class="rm-bezel"><video src="${it.video}" muted loop playsinline autoplay></video></span>`;
     else if (it.type === 'print') n.innerHTML = `<img src="${it.img}" alt="">`;
+    else if (it.type === 'video') n.innerHTML = `<span class="rm-vid"><video src="${it.video}" muted loop playsinline autoplay></video></span>`;
     else if (it.type === 'card') n.innerHTML = `<div class="rm-card-in">${it.html}</div>`;
     n.innerHTML += `<span class="rm-tag mono">${it.label}</span>`;
     n.addEventListener('click', () => inspect(n, it));
@@ -62,8 +63,10 @@ export function createRoom(host, spec, { sound } = {}) {
 
   // the phone lies on the table until it is picked up
   const ph = spec.phone;
-  const phone = el('button', 'rm-item rm-phone', `<span class="rm-screen">${ph.screens.map((s, i) =>
-    `<img src="${s.img}" alt="" class="${i ? '' : 'on'}">`).join('')}<i class="rm-tap"></i></span><span class="rm-tag mono">Pick up the phone</span>`);
+  const kind = ph.kind || 'phone';
+  const phone = el('button', `rm-item rm-phone rm-${kind}`, `<span class="rm-screen">${ph.screens.map((s, i) =>
+    `<img src="${s.img}" alt="" class="${i ? '' : 'on'}">`).join('')}<i class="rm-tap"></i><span class="rm-typed"></span></span><span class="rm-tag mono">Pick up the ${kind}</span>`);
+  phone.style.setProperty('--ar', ph.aspect || 585 / 1266);
   phone.type = 'button';
   phone.style.left = ph.x + '%'; phone.style.top = ph.y + '%';
   phone.style.setProperty('--w', ph.w + '%'); phone.style.setProperty('--rot', (ph.rot || 0) + 'deg');
@@ -76,7 +79,8 @@ export function createRoom(host, spec, { sound } = {}) {
   function inspect(n, it) {
     const inner = zoom.querySelector('.rm-zoom-in');
     inner.innerHTML = it.type === 'emblem' ? `<span class="rm-bezel big"><video src="${it.big || it.video}" muted loop playsinline autoplay></video></span>`
-      : it.type === 'print' ? `<img src="${it.img}" alt="">` : `<div class="rm-card-in big">${it.html}</div>`;
+      : it.type === 'print' ? `<img src="${it.img}" alt="">`
+      : it.type === 'video' ? `<span class="rm-vid big"><video src="${it.video}" muted loop playsinline autoplay></video></span>` : `<div class="rm-card-in big">${it.html}</div>`;
     zoom.querySelector('.rm-zoom-cap').textContent = it.label;
     zoom.classList.add('on');
   }
@@ -97,10 +101,30 @@ export function createRoom(host, spec, { sound } = {}) {
         await wait(380);
         imgs[i - 1].classList.remove('on'); imgs[i].classList.add('on');
       }
-      await line(s.sub, s.ms || 4200, s.vo);
+      const said = line(s.sub, s.ms || 4200, s.vo);
+      if (s.type) await typeInto(s.type, tap);
+      await said;
     }
     root.classList.remove('holding'); touring = false;
   });
+
+  // fingers typing into fields of the screen: a tap on the field, then the characters one by one
+  async function typeInto(fields, tap) {
+    const box = phone.querySelector('.rm-typed');
+    for (const f of fields) {
+      tap.style.left = f.x + '%'; tap.style.top = f.y + '%';
+      tap.classList.remove('go'); void tap.offsetWidth; tap.classList.add('go');
+      await wait(420);
+      const t = document.createElement('i'); t.style.left = f.x + '%'; t.style.top = f.y + '%'; box.appendChild(t);
+      for (const ch of f.text) { if (!alive) return; t.textContent += f.mask ? '•' : ch; await wait(130 + Math.random() * 90); }
+      await wait(250);
+    }
+    if (fields.submit) {
+      tap.style.left = fields.submit[0] + '%'; tap.style.top = fields.submit[1] + '%';
+      tap.classList.remove('go'); void tap.offsetWidth; tap.classList.add('go'); await wait(500);
+    }
+    box.innerHTML = '';
+  }
 
   // 4) the briefing: a few slides
   const brief = el('div', 'rm-brief', `<div class="rm-slides">${spec.slides.map((s, i) =>

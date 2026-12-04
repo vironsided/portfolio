@@ -1,8 +1,8 @@
 // EMBLEMA's module: what lies on the table, what the phone shows, the briefing. Facts only (see index.html).
 const R = 'rooms/emblema/';
 export default {
-  intro: { img: R + 'helmet.jpg', vo: R + 'vo1.mp3', sub: 'Helmet off. This module holds EMBLEMA, my own hardware product.', ms: 4000 },
-  table: R + 'table.jpg',
+  intro: { img: 'rooms/common/helmet.jpg', vo: R + 'vo1.mp3', sub: 'Helmet off. This module holds EMBLEMA, my own hardware product.', ms: 4000 },
+  table: 'rooms/common/table.jpg',
   tableVo: R + 'vo2.mp3',
   tableLine: 'On the table: the emblem itself, prints from the app and the spec sheet. Pick up the phone to see the app.',
   items: [

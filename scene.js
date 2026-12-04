@@ -212,8 +212,9 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
 
   // ── modules: a small station module per project, the hatch end toward the path ──
   const modules = {};
+  const hatchGlow = new THREE.PointLight(0xffc27a, 0, 7, 1.6); near.add(hatchGlow);
   function addModule(key, info) {
-    const m = createModule({ patch: patchPainter(info), face: SIDE[key] > 0 ? -1 : 1 });
+    const m = createModule({ patch: patchPainter(info), face: SIDE[key] > 0 ? -1 : 1, glow: hatchGlow });
     near.add(m.group);
     modules[key] = m; displays[key] = m.group; m.group.userData.module = true;
     if (poses) placeDisplay(key);

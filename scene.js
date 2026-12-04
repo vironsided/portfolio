@@ -10,6 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createTiles } from './earth-tiles.js';
+import { createModule, patchPainter } from './module.js';
 
 const R = 10;                 // Earth radius in far units (6371 km)
 const ALT = R * 408 / 6371;   // the station's altitude
@@ -209,6 +210,16 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
     if (poses) placeDisplay(key);
   }
 
+  // ── modules: a small station module per project, the hatch end toward the path ──
+  const modules = {};
+  function addModule(key, info) {
+    const m = createModule({ patch: patchPainter(info), face: SIDE[key] > 0 ? -1 : 1 });
+    near.add(m.group);
+    modules[key] = m; displays[key] = m.group; m.group.userData.module = true;
+    if (poses) placeDisplay(key);
+    return m;
+  }
+
   // ── where the camera stops: one pose per section ─────────────────────────
   let poses = null;          // [{ p, pos, look, key }]
   const SIDE = { royalpark: 1, toystory: -1, emblema: 1, elk: -1, evist: 1, mirprogramm: -1, gastro: 1 };
@@ -237,8 +248,12 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
   function placeDisplay(key) {
     const g = displays[key]; if (!g) return;
     const P = panelAt(key), [C] = poseFor(key);
-    g.position.copy(P); g.lookAt(C.x, P.y, C.z);
-    g.userData.base = P.clone();
+    if (g.userData.module) {
+      const s = SIDE[key];
+      g.position.copy(P).add(V(s * 3.2, -0.4, -9.5));
+      g.rotation.set(0.06, s > 0 ? Math.PI + 0.6 : -0.6, s * 0.05);
+    } else { g.position.copy(P); g.lookAt(C.x, P.y, C.z); }
+    g.userData.base = g.position.clone();
   }
   function setStops(list) { // [{ key, p }]
     poses = list.map(({ key, p }) => { const [pos, look] = poseFor(key); return { key, p, pos, look }; }).sort((a, b) => a.p - b.p);
@@ -261,6 +276,49 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
     }
     const l = poses[poses.length - 1]; pos.copy(l.pos); look.copy(l.look); lowered = LOW.has(l.key) ? 1 : 0;
   }
+
+  // ── docking: a scripted camera around a module (shots in the module's own frame; hatch end is +X) ──
+  let cine = null;   // { m, shots, t0, dur, resolve, back }
+  const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+  const DOCK_SHOTS = [
+    // [from, to, lookFrom, lookTo, seconds, hands visible]
+    [[9.5, 3.2, 7.5], [7.0, 1.6, 9.0], [0, 0, 0], [0.6, 0, 0], 3.2, false],          // establishing: drift around the module
+    [[-2.6, 2.35, 1.6], [1.4, 2.15, 1.3], [3.5, 0.6, 0.0], [4.0, 0.2, 0.0], 2.8, false], // low along the hull toward the hatch
+    [[6.4, 0.35, 0.9], [4.35, 0.12, 0.15], [2.8, 0.0, 0.0], [2.8, 0.0, 0.0], 3.0, true], // first person: up to the hatch
+    [[4.35, 0.12, 0.15], [4.15, 0.08, 0.05], [2.8, 0.0, 0.0], [2.8, 0.0, 0.0], 3.2, true], // the wheel turns, the hatch opens
+    [[4.15, 0.08, 0.05], [1.4, 0.0, 0.0], [2.8, 0.0, 0.0], [0.0, 0.0, 0.0], 2.0, false], // in through the hatch
+  ];
+  function dock(key, back = false) {
+    const m = modules[key]; if (!m) return Promise.resolve();
+    const shots = back ? [
+      [[1.4, 0, 0], [4.3, 0.1, 0], [0, 0, 0], [7, 0.3, 0], 2.4, false],                // out through the hatch, backwards
+      [[4.3, 0.1, 0], [6.4, 0.6, 1.6], [2.8, 0, 0], [2.8, 0, 0], 2.6, true],           // the hatch closes behind
+    ] : DOCK_SHOTS;
+    return new Promise(resolve => { cine = { m, shots, t0: performance.now() / 1000, resolve, back }; });
+  }
+  const cA = new THREE.Vector3(), cB = new THREE.Vector3(), cL = new THREE.Vector3();
+  function cineUpdate(t) {
+    const { m, shots, t0, back } = cine;
+    let k = t - t0, i = 0;
+    while (i < shots.length && k > shots[i][4]) { k -= shots[i][4]; i++; }
+    const total = shots.reduce((a, s) => a + s[4], 0), el = t - t0;
+    if (i >= shots.length) { const r = cine.resolve; cine = null; hands.visible = true; r(); return false; }
+    const [f, to, lf, lt, d, showHands] = shots[i], e = ease(Math.min(1, k / d));
+    cA.fromArray(f).lerp(cB.fromArray(to), e); cL.fromArray(lf).lerp(cB.fromArray(lt), e);
+    m.group.updateMatrixWorld();
+    cam.position.copy(cA.applyMatrix4(m.group.matrixWorld));
+    cam.lookAt(cL.applyMatrix4(m.group.matrixWorld));
+    hands.visible = showHands;
+    // the hatch: opens during shot 4 going in, closes during the last shot going out
+    if (!back) m.setOpen(i < 3 ? 0 : i === 3 ? THREE.MathUtils.smoothstep(k, 0.9, d) : 1);
+    else m.setOpen(i === 0 ? 1 : 1 - THREE.MathUtils.smoothstep(k, 0.6, d - 0.3));
+    m.spin && m.spin(!back && i === 3 ? Math.min(1, k / 0.9) : back && i === 1 ? 1 - Math.min(1, k / 0.9) : (!back && i < 3 ? 0 : 1));
+    // white-out as the camera passes the hatch
+    flash = !back ? (i === 4 ? THREE.MathUtils.smoothstep(k, d * 0.45, d) : 0) : (i === 0 ? 1 - THREE.MathUtils.smoothstep(k, 0, 0.8) : 0);
+    cineProgress = el / total;
+    return true;
+  }
+  let flash = 0, cineProgress = 0;
 
   // ── his own arms: gloves on the jetpack's hand controllers, lit by the same Sun ──
   const handsTex = srgb('space/hands.webp');
@@ -311,9 +369,9 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
   // the helmet: a curved visor (a little barrel distortion and colour fringing at the edges), its dark rim,
   // a soft reflection of the Sun on the inside of the glass, faint breath fog at the bottom, film grain
   const visor = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uT: time, uAmt: { value: lowRes ? 0.0 : (phone ? 0.02 : 0.025) }, uAspect: { value: 1.6 }, uFog: { value: 0 } },
+    uniforms: { tDiffuse: { value: null }, uFlash: { value: 0 }, uT: time, uAmt: { value: lowRes ? 0.0 : (phone ? 0.02 : 0.025) }, uAspect: { value: 1.6 }, uFog: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader: /* glsl */`uniform sampler2D tDiffuse; uniform float uT, uAmt, uAspect, uFog; varying vec2 vUv;
+    fragmentShader: /* glsl */`uniform sampler2D tDiffuse; uniform float uT, uAmt, uAspect, uFog, uFlash; varying vec2 vUv;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uT*7.0) * 43758.5453); }
       vec2 barrel(vec2 uv, float k){ vec2 d = uv - 0.5; d.x *= uAspect; float r2 = dot(d, d); d *= 1.0 + k * r2; d.x /= uAspect; return 0.5 + d; }
       void main(){
@@ -335,6 +393,7 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
         float fog = smoothstep(0.32, 0.0, vUv.y) * (0.5 + 0.5 * sin(uT * 0.9)) * uFog;
         c = mix(c, vec3(0.55, 0.58, 0.62) * (0.2 + 0.8 * dot(c, vec3(0.33))), fog * 0.18);
         c += (h(vUv * 1000.0) - 0.5) * uAmt;
+        c = mix(c, vec3(1.0, 0.86, 0.66), uFlash);
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
@@ -368,13 +427,16 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
     const t = now / 1000;
     time.value = reduce ? 0 : t;
     visor.uniforms.uFog.value = reduce ? 0 : 1;
+    visor.uniforms.uFlash.value = flash;
     current += (target - current) * (reduce ? 1 : Math.min(1, dt * 2.6));
     sx += (mx - sx) * Math.min(1, dt * 2); sy += (my - sy) * Math.min(1, dt * 2);
 
     // near camera: the pose for this scroll position, a slow float, the mouse turns your head a little
-    poseAt(current, cam.position, look);
-    if (!reduce) { cam.position.x += Math.sin(t * 0.31) * 0.05; cam.position.y += Math.sin(t * 0.43) * 0.04; }
-    cam.lookAt(look.x + sx * 2.2, look.y - sy * 1.4, look.z);
+    if (!(cine && cineUpdate(t))) {
+      poseAt(current, cam.position, look);
+      if (!reduce) { cam.position.x += Math.sin(t * 0.31) * 0.05; cam.position.y += Math.sin(t * 0.43) * 0.04; }
+      cam.lookAt(look.x + sx * 2.2, look.y - sy * 1.4, look.z);
+    }
     if (!reduce) cam.rotateZ(Math.sin(t * 0.21) * 0.012);
 
     // thrust from acceleration
@@ -384,7 +446,7 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
       acc.subVectors(vel, prevVel).divideScalar(dt);
       prevVel.lerp(vel, 0.5); prevPos.copy(cam.position);
       const a = acc.length();
-      if (!reduce && a > 4 && now - lastPuff > 380) {
+      if (!reduce && !cine && a > 4 && now - lastPuff > 380) {
         lastPuff = now;
         const dirCam = acc.clone().normalize().applyQuaternion(cam.quaternion.clone().invert());
         emit(dirCam, Math.min(1.6, a / 14));
@@ -436,6 +498,7 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
       if (!reduce && g.userData.base) g.position.y = g.userData.base.y + Math.sin(t * 0.5 + g.userData.base.z) * 0.03;
     }
     if (issRef && !reduce) issRef.rotation.y += dt * 0.004;
+    for (const key in modules) modules[key].tick(t);
 
     // weak graphics card: after a few seconds at a low frame rate, drop the bloom (the most expensive pass)
     if (bloom.enabled && t - startT > 4 && t - startT < 12 && fps < 34) bloom.enabled = false;
@@ -447,7 +510,8 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
   return {
     setProgress(p) { target = p; },
     jump(p) { target = current = p; first = true; },
-    addPanel, setStops,
+    addPanel, addModule, setStops, dock, skip() { if (cine) cine.t0 = -1e9; }, get docking() { return !!cine; }, get cineProgress() { return cineProgress; },
+    hatchScreen(key) { const m = modules[key]; if (!m) return null; const v = m.hatchWorld().project(cam); return { x: (v.x + 1) / 2, y: (1 - v.y) / 2, z: v.z, d: cam.position.distanceTo(m.hatchWorld()) }; },
     onThrust(fn) { onThrust = fn; },
     distanceTo(key) { const g = displays[key]; return g ? cam.position.distanceTo(g.position) : null; },
     get fps() { return fps; },

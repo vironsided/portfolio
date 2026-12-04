@@ -53,7 +53,7 @@ export function createAudio() {
       g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
       s.connect(bp).connect(g).connect(suit); s.start(start, Math.random() * 3); s.stop(start + dur + 0.05);
     };
-    const pace = 0.9 + Math.random() * 0.25;
+    const pace = (0.9 + Math.random() * 0.25) * (quick ? 0.62 : 1);
     part(when, 1.5 * pace, 1100, 1500, 0.07);
     part(when + 2.0 * pace, 2.1 * pace, 800, 520, 0.09);
     return when + (5.2 + Math.random() * 1.2) * pace;
@@ -131,6 +131,53 @@ export function createAudio() {
     if (bellAt < now + 1) { bell(bellAt); bellAt += 3 + Math.random() * 6; }
   }, 400);
 
+  // docking: servos, the glove on the rail, the hatch wheel's ratchet, latches, the pressure hiss, the hinge
+  const env = (node, at, peak, attack, dur, dest = suit) => {
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(peak, at + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur); node.connect(g).connect(dest); return g; };
+  const noise = (at, dur, type, f, q, peak, attack = 0.01, buf = WHITE) => {
+    const s = ctx.createBufferSource(); s.buffer = buf; const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q;
+    s.connect(b); env(b, at, peak, attack, dur); s.start(at, Math.random()); s.stop(at + dur + 0.05); return b; };
+  function servo(at, dur = 0.7) {
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(190, at); o.frequency.linearRampToValueAtTime(260, at + dur * 0.6); o.frequency.linearRampToValueAtTime(210, at + dur);
+    const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = 900; b.Q.value = 3; o.connect(b);
+    env(b, at, 0.018, 0.08, dur); o.start(at); o.stop(at + dur + 0.05);
+  }
+  function clunk(at, k = 1) {   // a latch: a dull thump through the hull and a short metallic ring
+    const o = ctx.createOscillator(); o.frequency.setValueAtTime(95, at); o.frequency.exponentialRampToValueAtTime(42, at + 0.25);
+    env(o, at, 0.4 * k, 0.005, 0.3, master); o.start(at); o.stop(at + 0.35);
+    noise(at, 0.09, 'bandpass', 620, 1.2, 0.25 * k, 0.002);
+    for (const [f, a, d] of [[233, 0.03, 0.7], [571, 0.018, 0.5], [1187, 0.01, 0.35]]) {
+      const r = ctx.createOscillator(); r.frequency.value = f; env(r, at, a * k, 0.003, d); r.start(at); r.stop(at + d + 0.05); }
+  }
+  function ratchet(at, n = 7, span = 0.9) { for (let i = 0; i < n; i++) noise(at + i * span / n + Math.random() * 0.02, 0.025, 'highpass', 2500, 0.7, 0.12, 0.001); }
+  function hiss(at, dur, peak = 0.12) { noise(at, dur, 'bandpass', 3200, 0.5, peak, dur * 0.25); }
+  function hinge(at) { const b = noise(at, 1.1, 'bandpass', 420, 6, 0.05, 0.2); b.frequency.setValueAtTime(380, at); b.frequency.linearRampToValueAtTime(610, at + 1.0); }
+  function whoosh(at, dur = 1.2) { const b = noise(at, dur, 'bandpass', 300, 0.8, 0.14, dur * 0.6, PINK); b.frequency.setValueAtTime(250, at); b.frequency.exponentialRampToValueAtTime(1800, at + dur); }
+  let quick = 0;   // breathing speeds up while docking
+  function dock() {
+    const t = ctx.currentTime + 0.05; quick = 1; setTimeout(() => { quick = 0; }, 14000);
+    servo(t + 0.1); thrust(0.5); setTimeout(() => thrust(0.45), 3200); setTimeout(() => thrust(0.4), 6000);
+    clunk(t + 6.3, 0.35);                        // the glove on the rail
+    servo(t + 8.6, 0.5); ratchet(t + 9.0); clunk(t + 9.95); clunk(t + 10.25, 0.8);
+    hiss(t + 10.4, 1.7); hinge(t + 11.0); whoosh(t + 12.9, 1.3);
+  }
+  function undock() {
+    const t = ctx.currentTime + 0.05;
+    hiss(t + 0.15, 0.9, 0.08); whoosh(t + 0.3, 1.4); setTimeout(() => thrust(0.5), 600);
+    hinge(t + 2.5); clunk(t + 3.55); ratchet(t + 3.8, 6, 0.7); clunk(t + 4.5, 0.7);
+  }
+  // inside the module the helmet comes off: no breathing in your ears, the cabin's fans are open and close
+  function inside(isIn) {
+    const t = ctx.currentTime + 0.05;
+    clunk(t + 0.35, 0.25); clunk(t + 0.55, 0.25); hiss(t + 0.6, 0.6, 0.05);
+    breathing = !isIn;
+    suit.frequency.cancelScheduledValues(t); suit.frequency.setValueAtTime(suit.frequency.value, t);
+    suit.frequency.linearRampToValueAtTime(isIn ? 9000 : 3800, t + 0.9);
+    humG.gain.linearRampToValueAtTime(isIn ? 0.2 : 0.11, t + 1.2); whineG.gain.linearRampToValueAtTime(isIn ? 0.0006 : 0.0016, t + 1.2);
+    music.gain.linearRampToValueAtTime(isIn ? 0.11 : 0.16, t + 1.5);
+  }
+
   let on = false;
   return {
     get on() { return on; },
@@ -138,6 +185,7 @@ export function createAudio() {
     stop() { on = false; const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0, t + 0.6); setTimeout(() => { if (!on) ctx.suspend(); }, 700); },
     thrust(s) { if (on) thrust(s); },
     arrive() { if (on) arrive(); },
+    dock() { if (on) dock(); }, undock() { if (on) undock(); }, inside(k) { if (on) inside(k); },
     dispose() { clearInterval(breathTimer); clearInterval(musicTimer); ctx.close(); },
   };
 }

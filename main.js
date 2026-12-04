@@ -1,5 +1,7 @@
 import { createScene } from './scene.js';
 import { createAudio } from './audio.js';
+import { createDock } from './dock-ui.js';
+import emblemaRoom from './rooms/emblema.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -49,7 +51,10 @@ if (world) {
   world.setStops(stops());
   world.addPanel('royalpark', 'img/royalpark-payments.jpg');
   world.addPanel('toystory', 'img/toystory-flow.mp4', { video: true, aspect: 16 / 9 });
-  world.addPanel('emblema', 'img/emblema.jpg');
+  world.addModule('emblema', { title: 'EMBLEMA', sub: 'MOD-03 · 2026', mark: (c, r) => {
+    c.save(); c.beginPath(); c.arc(0, -8, r * 0.44, 0, 7); c.fillStyle = '#05070a'; c.fill();
+    c.lineWidth = 6; c.strokeStyle = '#ffb547'; c.stroke();
+    c.fillStyle = '#ffb547'; c.beginPath(); c.arc(0, -8, r * 0.2, 0, 7); c.fill(); c.restore(); } });
   world.addPanel('elk', 'img/elk.jpg', { aspect: 1280 / 900 });
   world.addPanel('mirprogramm', 'img/mirprogramm.jpg', { aspect: 1280 / 900 });
   document.fonts.ready.then(() => {
@@ -72,6 +77,11 @@ soundBtn.addEventListener('click', async () => {
   if (audio.on) audio.thrust(0.5);
 });
 if (world) world.onThrust(s => audio && audio.thrust(s));
+// docking with a project's module
+const ROOMS = {
+  emblema: { name: 'EMBLEMA', spec: emblemaRoom },
+};
+if (world) createDock({ world, get audio() { return audio; }, projects: ROOMS });
 // a radio beep when you reach a project
 const arrivals = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && audio) audio.arrive(); }), { rootMargin: '-40% 0px -40% 0px' });
 $$('.proj').forEach(el => arrivals.observe(el));

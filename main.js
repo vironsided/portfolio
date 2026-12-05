@@ -6,6 +6,7 @@ import royalparkRoom from './rooms/royalpark.js';
 import elkRoom from './rooms/elk.js';
 import evistRoom from './rooms/evist.js';
 import toystoryRoom from './rooms/toystory.js';
+import mirprogrammRoom from './rooms/mirprogramm.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -73,7 +74,10 @@ if (world) {
     c.save(); c.fillStyle = '#ffb547';   // a bolt: electricity
     c.beginPath(); c.moveTo(r * 0.06, -r * 0.4); c.lineTo(-r * 0.2, r * 0.04); c.lineTo(-r * 0.02, r * 0.04); c.lineTo(-r * 0.08, r * 0.36);
     c.lineTo(r * 0.2, -r * 0.06); c.lineTo(r * 0.02, -r * 0.06); c.closePath(); c.fill(); c.restore(); } });
-  world.addPanel('mirprogramm', 'img/mirprogramm.jpg', { aspect: 1280 / 900 });
+  world.addModule('mirprogramm', { title: 'MIR PROGRAMM', sub: 'MOD-06 · 2026', mark: (c, r) => {
+    c.save(); c.strokeStyle = '#ffb547'; c.lineWidth = 7; c.lineJoin = 'round'; c.lineCap = 'round';   // a chevron: the studio's mark
+    c.beginPath(); c.moveTo(-r * 0.22, -r * 0.24); c.lineTo(0, 0); c.lineTo(-r * 0.22, r * 0.24); c.stroke();
+    c.beginPath(); c.moveTo(r * 0.02, -r * 0.24); c.lineTo(r * 0.24, 0); c.lineTo(r * 0.02, r * 0.24); c.stroke(); c.restore(); } });
   document.fonts.ready.then(() => {
     world.addPanel('gastro', titleCard(['Flutter · 2024', 'GastroVoyage', 'Dishes of the world on a map', 'Flutter · FastAPI · PostGIS']));
     world.setStops(stops());
@@ -100,6 +104,7 @@ const ROOMS = {
   elk: { name: 'Elk Novations', spec: elkRoom },
   evist: { name: 'EVIST', spec: evistRoom },
   toystory: { name: 'ToyStory', spec: toystoryRoom },
+  mirprogramm: { name: 'Mir Programm', spec: mirprogrammRoom },
 };
 if (world) createDock({ world, get audio() { return audio; }, projects: ROOMS });
 // a radio beep when you reach a project

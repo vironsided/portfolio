@@ -4,6 +4,7 @@ import { createDock } from './dock-ui.js';
 import emblemaRoom from './rooms/emblema.js';
 import royalparkRoom from './rooms/royalpark.js';
 import elkRoom from './rooms/elk.js';
+import evistRoom from './rooms/evist.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -65,9 +66,12 @@ if (world) {
     c.beginPath(); c.moveTo(-r * 0.34, r * 0.22); c.lineTo(r * 0.34, r * 0.22); c.stroke();               // the site's skyline: a house and a hammer
     c.beginPath(); c.moveTo(-r * 0.3, r * 0.22); c.lineTo(-r * 0.3, -r * 0.08); c.lineTo(-r * 0.08, -r * 0.3); c.lineTo(r * 0.14, -r * 0.08); c.lineTo(r * 0.14, r * 0.22); c.stroke();
     c.beginPath(); c.moveTo(r * 0.2, -r * 0.3); c.lineTo(r * 0.36, r * 0.1); c.stroke(); c.fillStyle = '#ffb547'; c.fillRect(r * 0.12, -r * 0.38, r * 0.2, r * 0.1); c.restore(); } });
+  world.addModule('evist', { title: 'EVIST', sub: 'MOD-05 · 2024–25', mark: (c, r) => {
+    c.save(); c.fillStyle = '#ffb547';   // a bolt: electricity
+    c.beginPath(); c.moveTo(r * 0.06, -r * 0.4); c.lineTo(-r * 0.2, r * 0.04); c.lineTo(-r * 0.02, r * 0.04); c.lineTo(-r * 0.08, r * 0.36);
+    c.lineTo(r * 0.2, -r * 0.06); c.lineTo(r * 0.02, -r * 0.06); c.closePath(); c.fill(); c.restore(); } });
   world.addPanel('mirprogramm', 'img/mirprogramm.jpg', { aspect: 1280 / 900 });
   document.fonts.ready.then(() => {
-    world.addPanel('evist', titleCard(['Azerishiq · 2024–25', 'EVIST reports', 'Oracle · PL/SQL', 'Reports module, built from scratch']));
     world.addPanel('gastro', titleCard(['Flutter · 2024', 'GastroVoyage', 'Dishes of the world on a map', 'Flutter · FastAPI · PostGIS']));
     world.setStops(stops());
   });
@@ -91,6 +95,7 @@ const ROOMS = {
   emblema: { name: 'EMBLEMA', spec: emblemaRoom },
   royalpark: { name: 'Royal Park', spec: royalparkRoom },
   elk: { name: 'Elk Novations', spec: elkRoom },
+  evist: { name: 'EVIST', spec: evistRoom },
 };
 if (world) createDock({ world, get audio() { return audio; }, projects: ROOMS });
 // a radio beep when you reach a project

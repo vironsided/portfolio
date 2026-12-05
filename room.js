@@ -62,8 +62,8 @@ export function createRoom(host, spec, { sound, duck } = {}) {
     return n;
   });
 
-  // the phone lies on the table until it is picked up
-  const ph = spec.phone;
+  // the phone lies on the table until it is picked up (a module may have nothing to pick up)
+  const ph = spec.phone || { screens: [], x: -50, y: -50, w: 0 };
   const kind = ph.kind || 'phone';
   const phone = el('button', `rm-item rm-phone rm-${kind}`, `<span class="rm-screen">${ph.screens.map((s, i) =>
     `<img src="${s.img}" alt="" class="${i ? '' : 'on'}">`).join('')}<i class="rm-tap"></i><span class="rm-typed"></span></span><span class="rm-tag mono">Pick up the ${kind}</span>`);
@@ -71,7 +71,7 @@ export function createRoom(host, spec, { sound, duck } = {}) {
   phone.type = 'button';
   phone.style.left = ph.x + '%'; phone.style.top = ph.y + '%';
   phone.style.setProperty('--w', ph.w + '%'); phone.style.setProperty('--rot', (ph.rot || 0) + 'deg');
-  plate.appendChild(phone);
+  if (spec.phone) plate.appendChild(phone);
 
   // looking closer at one thing on the table
   const zoom = el('div', 'rm-zoom', '<div class="rm-zoom-in"></div><p class="rm-zoom-cap mono"></p>');
@@ -148,7 +148,7 @@ export function createRoom(host, spec, { sound, duck } = {}) {
     intro.classList.add('off'); table.classList.add('on');
     await wait(700);
     items.forEach((n, i) => setTimeout(() => n.classList.add('in'), i * 120));
-    setTimeout(() => phone.classList.add('in'), items.length * 120);
+    if (spec.phone) setTimeout(() => phone.classList.add('in'), items.length * 120);
     await line(spec.tableLine, 4200, spec.tableVo);
   })();
 

@@ -19,7 +19,7 @@ const OUT_CUTS = [
 
 // fetch the room's pictures and videos while the docking film plays, so the room opens complete
 function preload(spec) {
-  const urls = [spec.intro.img, spec.table, ...spec.items.map(i => i.img).filter(Boolean), ...spec.phone.screens.map(s => s.img)];
+  const urls = [spec.intro.img, spec.table, ...spec.items.map(i => i.img).filter(Boolean), ...(spec.phone ? spec.phone.screens.map(s => s.img) : [])];
   urls.forEach(u => { const i = new Image(); i.src = u; });
   spec.items.filter(i => i.video).forEach(i => { const v = document.createElement('video'); v.preload = 'auto'; v.muted = true; v.src = i.video; v.load(); });
 }

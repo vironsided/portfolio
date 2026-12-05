@@ -31,18 +31,6 @@ if (webgl()) {
 if (!world) { root.classList.add('no-webgl'); done(); }
 
 // ── the work, on displays floating in orbit ──────────────────────────────
-function titleCard(lines) {
-  const c = document.createElement('canvas'); c.width = 1600; c.height = 1000;
-  const g = c.getContext('2d');
-  const bg = g.createLinearGradient(0, 0, 1600, 1000); bg.addColorStop(0, '#0b0e13'); bg.addColorStop(1, '#030405');
-  g.fillStyle = bg; g.fillRect(0, 0, 1600, 1000);
-  g.fillStyle = '#ffb547'; g.font = '500 34px "Geist Mono", monospace'; g.fillText(lines[0].toUpperCase(), 100, 170);
-  g.fillStyle = '#f2f4f5'; g.font = '500 150px Geist, sans-serif'; g.fillText(lines[1], 92, 520);
-  g.fillStyle = 'rgba(242,244,245,0.55)'; g.font = '400 40px "Geist Mono", monospace';
-  lines.slice(2).forEach((l, i) => g.fillText(l.toUpperCase(), 100, 680 + i * 64));
-  return c;
-}
-
 const stops = () => {
   const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
   return $$('[data-cam]').map(el => {
@@ -78,10 +66,7 @@ if (world) {
     c.save(); c.strokeStyle = '#ffb547'; c.lineWidth = 7; c.lineJoin = 'round'; c.lineCap = 'round';   // a chevron: the studio's mark
     c.beginPath(); c.moveTo(-r * 0.22, -r * 0.24); c.lineTo(0, 0); c.lineTo(-r * 0.22, r * 0.24); c.stroke();
     c.beginPath(); c.moveTo(r * 0.02, -r * 0.24); c.lineTo(r * 0.24, 0); c.lineTo(r * 0.02, r * 0.24); c.stroke(); c.restore(); } });
-  document.fonts.ready.then(() => {
-    world.addPanel('gastro', titleCard(['Flutter · 2024', 'GastroVoyage', 'Dishes of the world on a map', 'Flutter · FastAPI · PostGIS']));
-    world.setStops(stops());
-  });
+  document.fonts.ready.then(() => world.setStops(stops()));   // the text's final height moves the stops
   let t;
   addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { world.setStops(stops()); onScroll(); }, 200); });
 }
@@ -175,7 +160,7 @@ if (!reduce) {
 
 // ── what are you hiring for? ─────────────────────────────────────────────
 const ROLES = {
-  python: { label: 'backend', match: ['royalpark', 'gastro'],
+  python: { label: 'backend', match: ['royalpark', 'toystory'],
     proof: 'Python and FastAPI in production: about 150 REST endpoints, 28 PostgreSQL tables, card payments, 58 pytest tests.' },
   frontend: { label: 'frontend', match: ['elk', 'toystory'],
     proof: 'React, Next.js and TypeScript: a US client’s site cut from 10.6 s to under 2 s on mobile, and my own product with 250+ tests.' },
@@ -186,7 +171,7 @@ const ROLES = {
   mobile: { label: 'mobile', match: ['emblema', 'royalpark'],
     proof: 'Flutter app for iOS and Android: bills, payments with Apple Pay and Google Pay, push notifications. MSc thesis on Android storage.' },
 };
-const NAMES = { royalpark: 'Royal Park CRM', toystory: 'ToyStory', emblema: 'EMBLEMA', elk: 'Elk Novations', evist: 'EVIST reports', mirprogramm: 'Mir Programm', gastro: 'GastroVoyage' };
+const NAMES = { royalpark: 'Royal Park CRM', toystory: 'ToyStory', emblema: 'EMBLEMA', elk: 'Elk Novations', evist: 'EVIST reports', mirprogramm: 'Mir Programm' };
 function setRole(key) {
   const r = ROLES[key]; if (!r) return;
   $('[data-proof]').textContent = r.proof;

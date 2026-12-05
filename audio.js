@@ -182,7 +182,7 @@ export function createAudio() {
   // inside a module: a quiet piece of Azerbaijani-style music, a different part of the same track in every module.
   // "Atlas • Azerbaijan" by Vadim_Makes_Sound, Pixabay Content License (free to use, no attribution needed).
   const piece = ctx.createGain(); piece.gain.value = 0; piece.connect(master);
-  const tracks = {}, SHARE = { gastro: 'toystory', evist: 'royalpark' };   // the same part of the track serves two modules
+  const tracks = {}, SHARE = { evist: 'royalpark' };   // the same part of the track serves two modules
   let pieceSrc = null, piecePlaying = false;
   async function playPiece(key) {
     piecePlaying = true;

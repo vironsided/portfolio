@@ -223,9 +223,9 @@ export function createScene(canvas, { onProgress, onReady } = {}) {
 
   // ── where the camera stops: one pose per section ─────────────────────────
   let poses = null;          // [{ p, pos, look, key }]
-  const SIDE = { royalpark: 1, toystory: -1, emblema: 1, elk: -1, evist: 1, mirprogramm: -1, gastro: 1 };
+  const SIDE = { royalpark: 1, toystory: -1, emblema: 1, elk: -1, evist: 1, mirprogramm: -1 };
   const LOW = new Set(['hire', 'experience', 'about', 'contact']);
-  const ORDER = ['royalpark', 'toystory', 'emblema', 'elk', 'evist', 'mirprogramm', 'gastro'];
+  const ORDER = ['royalpark', 'toystory', 'emblema', 'elk', 'evist', 'mirprogramm'];
   const panelAt = key => { const i = ORDER.indexOf(key); return new THREE.Vector3(SIDE[key] * 1.0, -0.2 + (i % 2) * 0.35, -36 - i * 24); };
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const FIXED = {

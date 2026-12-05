@@ -3,7 +3,7 @@
 const el = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-export function createRoom(host, spec, { sound } = {}) {
+export function createRoom(host, spec, { sound, duck } = {}) {
   host.innerHTML = '';
   const root = el('div', 'rm');
   host.appendChild(root);
@@ -19,7 +19,8 @@ export function createRoom(host, spec, { sound } = {}) {
     if (vo && sound && sound()) {
       voice && voice.pause();
       voice = new Audio(vo); voice.volume = 0.95;
-      spoken = new Promise(r => { voice.onended = r; voice.onerror = r; voice.play().catch(r); });
+      duck && duck(true);
+      spoken = new Promise(r => { voice.onended = r; voice.onerror = r; voice.play().catch(r); }).then(() => duck && duck(false));
     }
     await Promise.all([wait(ms), spoken]);
     subs.classList.remove('on');

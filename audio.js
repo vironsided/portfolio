@@ -168,15 +168,38 @@ export function createAudio() {
     hinge(t + 2.5); clunk(t + 3.55); ratchet(t + 3.8, 6, 0.7); clunk(t + 4.5, 0.7);
   }
   // inside the module the helmet comes off: no breathing in your ears, the cabin's fans are open and close
-  function inside(isIn) {
+  function inside(isIn, key) {
+    if (isIn) playPiece(key); else stopPiece();
     const t = ctx.currentTime + 0.05;
     clunk(t + 0.35, 0.25); clunk(t + 0.55, 0.25); hiss(t + 0.6, 0.6, 0.05);
     breathing = !isIn;
     suit.frequency.cancelScheduledValues(t); suit.frequency.setValueAtTime(suit.frequency.value, t);
     suit.frequency.linearRampToValueAtTime(isIn ? 9000 : 3800, t + 0.9);
-    humG.gain.linearRampToValueAtTime(isIn ? 0.2 : 0.11, t + 1.2); whineG.gain.linearRampToValueAtTime(isIn ? 0.0006 : 0.0016, t + 1.2);
-    music.gain.linearRampToValueAtTime(isIn ? 0.11 : 0.16, t + 1.5);
+    humG.gain.linearRampToValueAtTime(isIn ? 0.13 : 0.11, t + 1.2); whineG.gain.linearRampToValueAtTime(isIn ? 0.0006 : 0.0016, t + 1.2);
+    music.gain.linearRampToValueAtTime(isIn ? 0.0 : 0.16, t + 1.5);   // the space pads give way to the module's own piece
   }
+
+  // inside a module: a quiet piece of Azerbaijani-style music, a different part of the same track in every module.
+  // "Atlas • Azerbaijan" by Vadim_Makes_Sound, Pixabay Content License (free to use, no attribution needed).
+  const piece = ctx.createGain(); piece.gain.value = 0; piece.connect(master);
+  const tracks = {}, SHARE = { gastro: 'toystory', evist: 'royalpark' };   // the same part of the track serves two modules
+  let pieceSrc = null, piecePlaying = false;
+  async function playPiece(key) {
+    piecePlaying = true;
+    try {
+      const buf = tracks[key] || (tracks[key] = await fetch(`rooms/music/${SHARE[key] || key}.mp3`).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)));
+      if (!piecePlaying) return;
+      pieceSrc && pieceSrc.stop();
+      pieceSrc = ctx.createBufferSource(); pieceSrc.buffer = buf; pieceSrc.loop = true; pieceSrc.connect(piece); pieceSrc.start();
+      const t = ctx.currentTime; piece.gain.cancelScheduledValues(t); piece.gain.setValueAtTime(0, t); piece.gain.linearRampToValueAtTime(0.4, t + 2.5);
+    } catch (e) { console.warn('module music', e); }
+  }
+  function stopPiece() {
+    piecePlaying = false; const t = ctx.currentTime, src = pieceSrc; pieceSrc = null;
+    piece.gain.cancelScheduledValues(t); piece.gain.setValueAtTime(piece.gain.value, t); piece.gain.linearRampToValueAtTime(0, t + 1.5);
+    if (src) setTimeout(() => { try { src.stop(); } catch {} }, 1700);
+  }
+  function duck(onVoice) { const t = ctx.currentTime; piece.gain.cancelScheduledValues(t); piece.gain.setValueAtTime(piece.gain.value, t); piece.gain.linearRampToValueAtTime(onVoice ? 0.14 : 0.4, t + 0.4); }
 
   let on = false;
   return {
@@ -185,7 +208,8 @@ export function createAudio() {
     stop() { on = false; const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.linearRampToValueAtTime(0, t + 0.6); setTimeout(() => { if (!on) ctx.suspend(); }, 700); },
     thrust(s) { if (on) thrust(s); },
     arrive() { if (on) arrive(); },
-    dock() { if (on) dock(); }, undock() { if (on) undock(); }, inside(k) { if (on) inside(k); },
+    dock() { if (on) dock(); }, undock() { if (on) undock(); }, inside(k, key) { if (on) inside(k, key); }, duck(v) { if (on && piecePlaying) duck(v); },
+    stream() { const d = ctx.createMediaStreamDestination(); master.connect(d); return d.stream; },   // for recording a sample
     dispose() { clearInterval(breathTimer); clearInterval(musicTimer); ctx.close(); },
   };
 }

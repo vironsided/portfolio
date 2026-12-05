@@ -103,10 +103,10 @@ export function createDock(opts) {
     await Promise.all([world.dock(key), film(IN_CUTS, 14.2, `${p.name.toUpperCase()} · DOCKING`)]);
     endFilm();
     room.hidden = false;
-    if (p.spec) roomCtl = createRoom($('.room-body', room), p.spec, { sound: () => !!(sfx() && sfx().on) });
+    if (p.spec) roomCtl = createRoom($('.room-body', room), p.spec, { sound: () => !!(sfx() && sfx().on), duck: v => sfx() && sfx().duck(v) });
     else $('.room-body', room).innerHTML = p.room ? p.room() : `<p class="mono">${p.name}</p>`;
     requestAnimationFrame(() => room.classList.add('on'));
-    sfx() && sfx().inside(true);
+    sfx() && sfx().inside(true, key);
   });
   $('.room-exit', room).addEventListener('click', async () => {
     room.classList.remove('on'); sfx() && sfx().inside(false);

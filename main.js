@@ -5,6 +5,7 @@ import emblemaRoom from './rooms/emblema.js';
 import royalparkRoom from './rooms/royalpark.js';
 import elkRoom from './rooms/elk.js';
 import evistRoom from './rooms/evist.js';
+import toystoryRoom from './rooms/toystory.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -56,7 +57,9 @@ if (world) {
     c.save(); c.strokeStyle = '#ffb547'; c.fillStyle = '#ffb547'; c.lineWidth = 7; c.lineJoin = 'round';
     c.beginPath(); c.moveTo(-r * 0.36, -r * 0.02); c.lineTo(0, -r * 0.36); c.lineTo(r * 0.36, -r * 0.02); c.stroke();   // a roof
     c.strokeRect(-r * 0.26, -r * 0.02, r * 0.52, r * 0.3); c.fillRect(-r * 0.06, r * 0.1, r * 0.12, r * 0.18); c.restore(); } });
-  world.addPanel('toystory', 'img/toystory-flow.mp4', { video: true, aspect: 16 / 9 });
+  world.addModule('toystory', { title: 'TOYSTORY', sub: 'MOD-02 · 2026', mark: (c, r) => {
+    c.save(); c.strokeStyle = '#ffb547'; c.lineWidth = 7;   // two rings
+    c.beginPath(); c.arc(-r * 0.12, 0, r * 0.2, 0, 7); c.stroke(); c.beginPath(); c.arc(r * 0.12, 0, r * 0.2, 0, 7); c.stroke(); c.restore(); } });
   world.addModule('emblema', { title: 'EMBLEMA', sub: 'MOD-03 · 2026', mark: (c, r) => {
     c.save(); c.beginPath(); c.arc(0, -8, r * 0.44, 0, 7); c.fillStyle = '#05070a'; c.fill();
     c.lineWidth = 6; c.strokeStyle = '#ffb547'; c.stroke();
@@ -96,6 +99,7 @@ const ROOMS = {
   royalpark: { name: 'Royal Park', spec: royalparkRoom },
   elk: { name: 'Elk Novations', spec: elkRoom },
   evist: { name: 'EVIST', spec: evistRoom },
+  toystory: { name: 'ToyStory', spec: toystoryRoom },
 };
 if (world) createDock({ world, get audio() { return audio; }, projects: ROOMS });
 // a radio beep when you reach a project
